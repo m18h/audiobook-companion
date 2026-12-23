@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext is permitted at the platform level because self-hosted ABS
+     servers on LANs commonly run plain http. The app itself gates http
+     behind an explicit "connect insecurely" confirmation (MASVS-NETWORK-1);
+     https remains the default for user-entered URLs without a scheme. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

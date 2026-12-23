@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+# riverpod_lint/custom_lint are temporarily absent: custom_lint pins
+# analyzer ^8 which conflicts with freezed 4 / riverpod_generator 4
+# (analyzer 14). Re-add once custom_lint supports analyzer 14.
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    always_declare_return_types: true
+    unawaited_futures: true

@@ -1,0 +1,11 @@
+# Launcher icons from the Diorama brand mark.
+# Regenerate sources first: flutter test tool/generate_brand_assets.dart
+# then: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/icon/icon.png
+  android: true
+  adaptive_icon_background: "#3B4FE0"
+  adaptive_icon_foreground: assets/icon/icon_adaptive_foreground.png
+  adaptive_icon_monochrome: assets/icon/icon_adaptive_foreground.png
+  ios: true
+  remove_alpha_ios: true

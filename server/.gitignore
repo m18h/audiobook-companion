@@ -1,0 +1,5 @@
+bin/
+data/
+# Local stack: personal ABS URL + secret files (compose.example.yaml is the template)
+compose.yaml
+secrets/

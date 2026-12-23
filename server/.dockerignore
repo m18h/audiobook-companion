@@ -1,0 +1,5 @@
+bin/
+data/
+*.md
+compose*.yaml
+secrets/

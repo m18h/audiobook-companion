@@ -1,0 +1,14 @@
+# Splash screens: paper/ink backgrounds with the Diorama mark, no Flutter
+# branding anywhere.
+# Regenerate sources first: flutter test tool/generate_brand_assets.dart
+# then: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#F7F5F0"
+  color_dark: "#16141B"
+  image: assets/splash/splash_mark.png
+  image_dark: assets/splash/splash_mark_dark.png
+  android_12:
+    color: "#F7F5F0"
+    color_dark: "#16141B"
+    image: assets/splash/splash_android12.png
+    image_dark: assets/splash/splash_android12_dark.png
