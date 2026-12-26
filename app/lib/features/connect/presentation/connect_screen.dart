@@ -137,12 +137,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                 children: [
                   Row(
                     children: [
-                      const BrandMark(size: 48),
-                      const SizedBox(width: 12),
+                      const BrandMark(size: 64),
+                      const SizedBox(width: 14),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const BrandWordmark(fontSize: 26),
+                          const SizedBox(height: 4),
                           Text('FOR AUDIOBOOKSHELF',
                               style: neo.mono(9, letterSpacing: 1.4)),
                         ],

@@ -310,7 +310,7 @@ class SettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('AB Companion 0.1.0 by Essandoh.DEV',
+            Text('Audiobook Companion 0.1.0 by Essandoh.DEV',
                 style: neo.body(13)),
             const SizedBox(height: 6),
             Text(

@@ -1,4 +1,4 @@
-# AB Companion — Product Requirements Document
+# Audiobook Companion — Product Requirements Document
 
 **Status:** v1 draft · October 2026
 **Platforms (v1):** iOS + Android, phone and tablet. Web and desktop deferred.
@@ -8,14 +8,14 @@
 
 ## 1. Overview & positioning
 
-AB Companion is a Flutter app for [Audiobookshelf](https://www.audiobookshelf.org/) (ABS), the self-hosted audiobook server. It is two things at once:
+Audiobook Companion is a Flutter app for [Audiobookshelf](https://www.audiobookshelf.org/) (ABS), the self-hosted audiobook server. It is two things at once:
 
 1. **A capable audiobook player** — connect to your ABS server, browse your library, stream or download books, with full playback controls, lock-screen integration, and progress sync back to the server.
 2. **An illustrated companion** — the app transcribes each book **on-device** (whisper.cpp), then uses **Google Gemini** (the user's own API key) to discover the book's **Characters** and **Places**, summarize **Chapters**, and generate illustrations — one key-scene image per chapter, character portraits, and place art — all styled after the book's **cover art**, which is passed to the image model as a visual style reference.
 
 **The product thesis: "sealed until heard."** Everything the companion produces is spoiler-gated. A character you haven't met yet is a dashed card reading "Meet in Ch. 12." A chapter you haven't reached is sealed. As you listen, content unlocks in real time with toasts ("✦ New character: Wren Halloway"). Descriptions are *versioned by chapter*, so even an unlocked character's bio never reveals anything beyond where you've listened.
 
-**v1 is self-hosted and free.** The app connects to the user's own **Companion server**, which sits in front of ABS: it proxies sign-in, library and audio, runs transcription and generation with the user's own Gemini key, and syncs the results to every device. Connected straight to ABS instead, the phone does that work itself. There is no AB Companion account and nothing hosted by us. A PocketBase backend (payments) is a documented later phase (§10).
+**v1 is self-hosted and free.** The app connects to the user's own **Companion server**, which sits in front of ABS: it proxies sign-in, library and audio, runs transcription and generation with the user's own Gemini key, and syncs the results to every device. Connected straight to ABS instead, the phone does that work itself. There is no Audiobook Companion account and nothing hosted by us. A PocketBase backend (payments) is a documented later phase (§10).
 
 > Later sections describe the on-device pipeline, which applies when connected straight to ABS. The server runs the same job pipeline; see `server/README.md` and `server/API.md`.
 

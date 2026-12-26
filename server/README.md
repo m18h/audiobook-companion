@@ -1,7 +1,7 @@
 # Companion server
 
 A small Go service that runs in front of your [Audiobookshelf](https://www.audiobookshelf.org/)
-(ABS) server. The AB Companion app connects only to this server: sign-in, library, covers
+(ABS) server. The Audiobook Companion app connects only to this server: sign-in, library, covers
 and audio are proxied to ABS, and it does the heavy lifting so phones don't
 have to:
 
