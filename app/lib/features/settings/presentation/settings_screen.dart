@@ -28,7 +28,7 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsControllerProvider);
     final controller = ref.read(settingsControllerProvider.notifier);
     final bookCount = ref.watch(allBooksProvider).value?.length ?? 0;
-    final serverDown = settings.viaDiorama &&
+    final serverDown = settings.viaCompanion &&
         ref.watch(serverSyncProvider.select((s) => s.reachable)) == false;
     final unsynced = ref.watch(unsyncedListeningProvider).value ?? false;
     final saved =
@@ -73,12 +73,12 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(
                 serverDown
-                    ? 'Diorama server unreachable. Processed books stay '
+                    ? 'Companion server unreachable. Processed books stay '
                         'readable.'
-                    : settings.viaDiorama
-                        ? 'Diorama server. Books are processed there.'
+                    : settings.viaCompanion
+                        ? 'Companion server. Books are processed there.'
                         : 'Audiobookshelf directly. Books are processed on '
-                            'this device; to use a Diorama server, sign out '
+                            'this device; to use a Companion server, sign out '
                             'and connect to its address.',
                 style: neo.body(12, color: neo.muted)),
             const SizedBox(height: 6),
@@ -114,9 +114,9 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.spoilerProtection,
               onChanged: controller.setSpoilerProtection,
             ),
-            // On-device processing only; a Diorama server has its own
+            // On-device processing only; a Companion server has its own
             // model, key and power.
-            if (!settings.viaDiorama) ...[
+            if (!settings.viaCompanion) ...[
               const SizedBox(height: 14),
               _ToggleRow(
                 title: 'Only process while charging',
@@ -310,11 +310,16 @@ class SettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Diorama 0.1.0', style: neo.body(13)),
+            Text('Audiobook Companion 0.1.0 by Essandoh.DEV',
+                style: neo.body(13)),
             const SizedBox(height: 6),
             Text(
-              'Your audio and transcripts never leave this device. Entity '
-              'extraction and art use your own Gemini key.',
+              settings.viaCompanion
+                  ? 'Books are processed on your own Companion server, which '
+                      'uses Google Gemini with its own key.'
+                  : 'Books are transcribed on this device unless you turn on '
+                      'cloud transcription. Finding characters and making art '
+                      'use Google Gemini with your own key.',
               style: neo.body(11, color: neo.muted, height: 1.4),
             ),
           ],

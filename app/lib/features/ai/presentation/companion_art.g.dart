@@ -91,7 +91,7 @@ final class BookArtPathsProvider
   }
 }
 
-String _$bookArtPathsHash() => r'063186477eb139d013aabe15e722c3c1d526c6c4';
+String _$bookArtPathsHash() => r'188dae276647c86776d983cd5585d32ee4c5b0d1';
 
 /// slot → image location for every generated image of a book: a file path
 /// for on-device art, an `http(s)` URL for server art (rows mirrored with

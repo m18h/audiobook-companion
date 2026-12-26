@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"diorama/server/internal/abs"
-	"diorama/server/internal/images"
-	"diorama/server/internal/pipeline"
-	"diorama/server/internal/store"
+	"companion/server/internal/abs"
+	"companion/server/internal/images"
+	"companion/server/internal/pipeline"
+	"companion/server/internal/store"
 )
 
 // Version is reported by /healthz.
@@ -62,13 +62,13 @@ func (s *Server) Handler() http.Handler {
 	}
 
 	mux.HandleFunc("GET /healthz", s.healthz)
-	mux.Handle("GET /diorama/status", authed(s.status))
-	mux.Handle("POST /diorama/pipeline/pause", authed(s.setPaused(true)))
-	mux.Handle("POST /diorama/pipeline/resume", authed(s.setPaused(false)))
-	mux.Handle("POST /diorama/books/{bookId}/process", book(s.process))
-	mux.Handle("POST /diorama/books/{bookId}/reprocess", book(s.reprocess))
-	mux.Handle("GET /diorama/books/{bookId}/companion", book(s.companion))
-	mux.Handle("GET /diorama/books/{bookId}/images/{imageId}", book(s.image))
+	mux.Handle("GET /companion/status", authed(s.status))
+	mux.Handle("POST /companion/pipeline/pause", authed(s.setPaused(true)))
+	mux.Handle("POST /companion/pipeline/resume", authed(s.setPaused(false)))
+	mux.Handle("POST /companion/books/{bookId}/process", book(s.process))
+	mux.Handle("POST /companion/books/{bookId}/reprocess", book(s.reprocess))
+	mux.Handle("GET /companion/books/{bookId}/companion", book(s.companion))
+	mux.Handle("GET /companion/books/{bookId}/images/{imageId}", book(s.image))
 	proxy := newABSProxy(s.ABSURL, s.Log)
 	for _, route := range absRoutes {
 		mux.Handle(route, proxy)
@@ -179,7 +179,7 @@ func toBookDTO(b store.Book, jobs []store.Job) bookDTO {
 
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, r, http.StatusOK, map[string]any{
-		"app": "diorama", "ok": true, "version": Version,
+		"app": "audiobook-companion", "ok": true, "version": Version,
 		"transcriber": s.Transcriber, "geminiConfigured": s.GeminiConfigured,
 	})
 }

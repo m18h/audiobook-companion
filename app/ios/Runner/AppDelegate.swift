@@ -18,7 +18,7 @@ import UIKit
 
     let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ProcessingBoost")!
     let channel = FlutterMethodChannel(
-      name: "diorama/processing_boost",
+      name: "companion/processing_boost",
       binaryMessenger: registrar.messenger()
     )
     channel.setMethodCallHandler { [weak self] call, result in
@@ -39,7 +39,7 @@ import UIKit
           // chapter mid-transcription.
           if self.backgroundTask == .invalid {
             self.backgroundTask = UIApplication.shared.beginBackgroundTask(
-              withName: "diorama.processing"
+              withName: "companion.processing"
             ) { [weak self] in
               self?.endBackgroundTask()
             }

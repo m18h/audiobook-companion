@@ -1,6 +1,6 @@
-import 'package:diorama/features/ai/image_generation_service.dart';
-import 'package:diorama/features/ai/image_prompts.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/features/ai/image_generation_service.dart';
+import 'package:audiobook_companion/features/ai/image_prompts.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

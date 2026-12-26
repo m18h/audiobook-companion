@@ -265,7 +265,7 @@ class AbsApi {
       final res = await _dio.post<Map<String, dynamic>>(
         '/api/session/local-all',
         data: {
-          'deviceInfo': {'deviceId': deviceId, 'clientName': 'Diorama'},
+          'deviceInfo': {'deviceId': deviceId, 'clientName': 'Audiobook Companion'},
           'sessions': [for (final s in sessions) s.toJson()],
         },
       );

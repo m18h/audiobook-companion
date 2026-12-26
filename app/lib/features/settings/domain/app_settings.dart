@@ -69,10 +69,10 @@ abstract class AppSettings with _$AppSettings {
     @Default(false) bool allowInsecureHttp,
     @Default(false) bool connected,
     @Default(false) bool onboarded,
-    // Whether [serverUrl] is a Diorama server (detected at connect). It
+    // Whether [serverUrl] is a Companion server (detected at connect). It
     // proxies Audiobookshelf and processes books; false = straight to ABS,
     // books process on this device.
-    @Default(false) bool viaDiorama,
+    @Default(false) bool viaCompanion,
     // Companion
     @Default(true) bool spoilerProtection,
     @Default(true) bool processOnlyWhileCharging,

@@ -1,4 +1,4 @@
-package dev.essandoh.diorama
+package dev.essandoh.audiobookcompanion
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -16,12 +16,12 @@ import android.os.PowerManager
 /// MAIN isolate — this service only raises the process to foreground
 /// importance (plus a partial wakelock) so backgrounding doesn't freeze or
 /// kill it mid-chapter. Controlled from Dart via the
-/// `diorama/processing_service` MethodChannel in MainActivity.
+/// `companion/processing_service` MethodChannel in MainActivity.
 class ProcessingService : Service() {
     companion object {
-        const val CHANNEL_ID = "diorama_processing"
+        const val CHANNEL_ID = "companion_processing"
         const val NOTIFICATION_ID = 256
-        const val ACTION_STOP = "dev.essandoh.diorama.STOP"
+        const val ACTION_STOP = "dev.essandoh.audiobookcompanion.STOP"
         const val EXTRA_TEXT = "text"
     }
 
@@ -72,7 +72,7 @@ class ProcessingService : Service() {
         }
         if (wakeLock == null) {
             wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "diorama:processing")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "companion.processing")
                 .apply { acquire(6 * 60 * 60 * 1000L) } // capped at the FGS budget
         }
         return START_NOT_STICKY

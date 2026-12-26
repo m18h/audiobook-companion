@@ -6,28 +6,28 @@ import '../../features/settings/application/settings_controller.dart';
 import '../abs/abs_api.dart';
 import '../abs/abs_http.dart';
 
-part 'diorama_api.g.dart';
+part 'companion_api.g.dart';
 
 /// The server could not be reached (network, timeout, or a 502/503/504
 /// from it or a proxy).
-class DioramaUnreachable implements Exception {
-  const DioramaUnreachable(this.message);
+class CompanionUnreachable implements Exception {
+  const CompanionUnreachable(this.message);
 
   final String message;
 
   @override
-  String toString() => 'DioramaUnreachable: $message';
+  String toString() => 'CompanionUnreachable: $message';
 }
 
 /// The server answered, but refused or returned something unusable.
-class DioramaApiException implements Exception {
-  const DioramaApiException(this.message, {this.statusCode});
+class CompanionApiException implements Exception {
+  const CompanionApiException(this.message, {this.statusCode});
 
   final String message;
   final int? statusCode;
 
   @override
-  String toString() => 'DioramaApiException($statusCode): $message';
+  String toString() => 'CompanionApiException($statusCode): $message';
 }
 
 class ServerJob {
@@ -110,23 +110,23 @@ class CompanionDelta {
   final List<Map<String, dynamic>> images;
 }
 
-/// Thin REST client for the Diorama server's own routes (contract:
+/// Thin REST client for the Companion server's own routes (contract:
 /// server/API.md). Pass the authed [absDio]: the user's ABS token is the
 /// only credential.
-class DioramaApi {
-  DioramaApi(this._dio, this.baseUrl);
+class CompanionApi {
+  CompanionApi(this._dio, this.baseUrl);
 
   final Dio _dio;
   final String baseUrl;
 
-  /// Whether [baseUrl] is a Diorama server, as opposed to an ABS server
+  /// Whether [baseUrl] is a Companion server, as opposed to an ABS server
   /// (unauthenticated; pass a plain dio). Throws [AbsApiException] when
   /// nothing usable answers, so an outage is never mistaken for "it's ABS".
   static Future<bool> detect(Dio dio, String baseUrl) async {
     try {
       final res = await dio.get<dynamic>('$baseUrl/healthz');
       final data = res.data;
-      return data is Map && data['app'] == 'diorama';
+      return data is Map && data['app'] == 'audiobook-companion';
     } on DioException catch (e) {
       final code = e.response?.statusCode;
       if (code == null || code >= 500) throw mapDioError(e);
@@ -135,7 +135,7 @@ class DioramaApi {
   }
 
   Future<ServerStatus> status() async {
-    final m = await _get('/diorama/status');
+    final m = await _get('/companion/status');
     return ServerStatus(
       paused: _bool(m, 'paused'),
       activity: _strOrNull(m, 'activity'),
@@ -146,26 +146,26 @@ class DioramaApi {
   }
 
   Future<ServerBook> process(String bookId, {required String artStyle}) async =>
-      _book(await _post('/diorama/books/${Uri.encodeComponent(bookId)}/process',
+      _book(await _post('/companion/books/${Uri.encodeComponent(bookId)}/process',
           {'artStyle': artStyle}));
 
   /// [scope] is `all` (wipe + re-run) or `images` (redraw art only).
   Future<ServerBook> reprocess(String bookId,
           {required String scope, required String artStyle}) async =>
       _book(await _post(
-          '/diorama/books/${Uri.encodeComponent(bookId)}/reprocess',
+          '/companion/books/${Uri.encodeComponent(bookId)}/reprocess',
           {'scope': scope, 'artStyle': artStyle}));
 
   Future<bool> setPaused(bool paused) async => _bool(
       await _post(
-          paused ? '/diorama/pipeline/pause' : '/diorama/pipeline/resume',
+          paused ? '/companion/pipeline/pause' : '/companion/pipeline/resume',
           const {}),
       'paused');
 
   Future<CompanionDelta> companion(String bookId,
       {String? epoch, int? since}) async {
     final m = await _get(
-        '/diorama/books/${Uri.encodeComponent(bookId)}/companion',
+        '/companion/books/${Uri.encodeComponent(bookId)}/companion',
         query: {
           'epoch': ?epoch,
           if (epoch != null && since != null) 'since': '$since',
@@ -185,7 +185,7 @@ class DioramaApi {
   }
 
   String imageUrl(String bookId, String imageId) =>
-      '$baseUrl/diorama/books/${Uri.encodeComponent(bookId)}/images/'
+      '$baseUrl/companion/books/${Uri.encodeComponent(bookId)}/images/'
       '${Uri.encodeComponent(imageId)}';
 
   // --- plumbing ---------------------------------------------------------------
@@ -214,17 +214,17 @@ class DioramaApi {
   static Exception _map(DioException e) {
     final code = e.response?.statusCode;
     if (code == null || code == 502 || code == 503 || code == 504) {
-      return DioramaUnreachable(e.message ?? e.type.name);
+      return CompanionUnreachable(e.message ?? e.type.name);
     }
     final data = e.response?.data;
     final msg = data is Map && data['error'] is String
         ? data['error'] as String
         : 'HTTP $code';
-    return DioramaApiException(msg, statusCode: code);
+    return CompanionApiException(msg, statusCode: code);
   }
 
   static Map<String, dynamic> _body(Map<String, dynamic>? data) =>
-      data ?? (throw const DioramaApiException('Empty response'));
+      data ?? (throw const CompanionApiException('Empty response'));
 
   static ServerBook _book(Map<String, dynamic> m) => ServerBook(
         bookId: _str(m, 'bookId'),
@@ -249,7 +249,7 @@ class DioramaApi {
 
 // Strict field readers: a malformed payload fails loudly instead of
 // persisting half-parsed rows.
-Never _bad(String k) => throw DioramaApiException('Malformed field "$k"');
+Never _bad(String k) => throw CompanionApiException('Malformed field "$k"');
 
 String _str(Map<String, dynamic> m, String k) =>
     m[k] is String ? m[k] as String : _bad(k);
@@ -283,9 +283,9 @@ List<T> rowList<T>(Map<String, dynamic> m, String k) {
 /// Null when connected straight to ABS — books then process on this device.
 /// Shares [absDio] so both APIs refresh tokens through one single flight.
 @Riverpod(keepAlive: true)
-DioramaApi? dioramaApi(Ref ref) {
+CompanionApi? companionApi(Ref ref) {
   final (url, via) = ref.watch(
-      settingsControllerProvider.select((s) => (s.serverUrl, s.viaDiorama)));
+      settingsControllerProvider.select((s) => (s.serverUrl, s.viaCompanion)));
   if (url == null || !via) return null;
-  return DioramaApi(ref.watch(absDioProvider), url);
+  return CompanionApi(ref.watch(absDioProvider), url);
 }

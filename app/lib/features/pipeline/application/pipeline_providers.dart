@@ -71,7 +71,7 @@ class CompanionInfo {
   final String status;
   final int updatedAt;
 
-  /// Processed by the Diorama server (this row is a mirror).
+  /// Processed by the Companion server (this row is a mirror).
   final bool onServer;
 }
 
@@ -108,7 +108,7 @@ class RealQueueView {
     this.failedJobs = const [],
   });
 
-  /// The current book runs on the Diorama server — pause/activity/key
+  /// The current book runs on the Companion server — pause/activity/key
   /// state come from the server, not this device.
   final bool currentOnServer;
 
@@ -187,7 +187,7 @@ RealQueueView realQueueView(Ref ref) {
 
   // Nothing running: where the next book would go.
   final bool onServer = current?.onServer ??
-      ref.watch(settingsControllerProvider.select((s) => s.viaDiorama));
+      ref.watch(settingsControllerProvider.select((s) => s.viaCompanion));
   final sameProcessor = {
     for (final r in rows)
       if (r.onServer == onServer) r.bookId,

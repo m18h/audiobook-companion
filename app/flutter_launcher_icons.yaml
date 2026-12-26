@@ -1,4 +1,4 @@
-# Launcher icons from the Diorama brand mark.
+# Launcher icons from the brand mark.
 # Regenerate sources first: flutter test tool/generate_brand_assets.dart
 # then: dart run flutter_launcher_icons
 flutter_launcher_icons:

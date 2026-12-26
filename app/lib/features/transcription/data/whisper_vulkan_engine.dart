@@ -36,7 +36,7 @@ typedef _GpuCountC = ffi.Int32 Function();
 typedef _GpuCountDart = int Function();
 
 ffi.DynamicLibrary _openLib() =>
-    ffi.DynamicLibrary.open('libdiorama_whisper.so');
+    ffi.DynamicLibrary.open('libcompanion_whisper.so');
 
 /// Top-level isolate body: must only close over its sendable parameters.
 /// (Same unsendable-closure-context trap as the iOS engine.)
@@ -77,7 +77,7 @@ Future<(String?, int)> _runNativeTranscribe(
     Isolate.run(() => _isolateTranscribe(modelPath, wavPath, progressAddr));
 
 /// Android engine: whisper.cpp with the Vulkan backend, statically linked
-/// into the vendored libdiorama_whisper.so.
+/// into the vendored libcompanion_whisper.so.
 ///
 /// Adreno drivers can abort the whole process on a bad shader/pipeline
 /// (uncatchable from Dart), so GPU is probe-gated: a "probing" flag is

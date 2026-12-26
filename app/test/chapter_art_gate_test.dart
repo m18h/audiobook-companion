@@ -1,12 +1,12 @@
-import 'package:diorama/core/abs/token_controller.dart';
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/core/db/db_provider.dart';
-import 'package:diorama/core/diorama/diorama_api.dart';
-import 'package:diorama/features/ai/presentation/companion_art.dart';
-import 'package:diorama/features/player/application/progress_controller.dart';
-import 'package:diorama/features/player/domain/book_progress.dart';
-import 'package:diorama/features/settings/application/settings_controller.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/core/abs/token_controller.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/core/db/db_provider.dart';
+import 'package:audiobook_companion/core/companion/companion_api.dart';
+import 'package:audiobook_companion/features/ai/presentation/companion_art.dart';
+import 'package:audiobook_companion/features/player/application/progress_controller.dart';
+import 'package:audiobook_companion/features/player/domain/book_progress.dart';
+import 'package:audiobook_companion/features/settings/application/settings_controller.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +52,7 @@ void main() {
           .overrideWithValue(AppSettings(spoilerProtection: protect)),
       initialTokensProvider.overrideWithValue(null),
       appDatabaseProvider.overrideWithValue(db),
-      dioramaApiProvider.overrideWithValue(null),
+      companionApiProvider.overrideWithValue(null),
       bookProgressProvider('b').overrideWithValue(
           BookProgress(currentMs: furthestMs, furthestMs: furthestMs)),
     ]);

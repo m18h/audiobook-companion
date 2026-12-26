@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diorama/features/settings/data/settings_repository.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/features/settings/data/settings_repository.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,8 +13,8 @@ void main() {
     final repo = SettingsRepository(prefs);
 
     const settings = AppSettings(
-      serverUrl: 'http://diorama.home.lan:8484',
-      viaDiorama: true,
+      serverUrl: 'http://companion.home.lan:8484',
+      viaCompanion: true,
       username: 'michael',
       userId: 'usr_123',
       libraryId: 'lib_abc',

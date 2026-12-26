@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"diorama/server/internal/gemini"
-	"diorama/server/internal/media"
+	"companion/server/internal/gemini"
+	"companion/server/internal/media"
 )
 
 // TranscribePromptVersion: bump when the transcription prompt changes.
@@ -76,7 +76,7 @@ type AudioGenerator interface {
 // Gemini transcribes through the configured Gemini key: the chapter is
 // transcoded to 32 kbps AAC, split into 10-minute clips, and each clip's
 // timestamped JSON is offset onto the chapter timeline. Sends AUDIO to
-// Google — opt-in via DIORAMA_TRANSCRIBER=gemini.
+// Google — opt-in via COMPANION_TRANSCRIBER=gemini.
 type Gemini struct {
 	gen   AudioGenerator
 	ff    Splitter

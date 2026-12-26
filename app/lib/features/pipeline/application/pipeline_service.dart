@@ -15,7 +15,7 @@ import '../../../core/abs/abs_http.dart';
 import '../../../core/abs/token_controller.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/db/db_provider.dart';
-import '../../../core/diorama/diorama_api.dart';
+import '../../../core/companion/companion_api.dart';
 import '../../../core/platform/pipeline_notifications.dart';
 import '../../../core/platform/processing_boost.dart';
 import '../../../core/utils/mock_flags.dart';
@@ -37,7 +37,7 @@ part 'pipeline_service.g.dart';
 
 /// Where a book's processing landed.
 enum ProcessTarget {
-  /// The Diorama server.
+  /// The Companion server.
   server,
 
   /// This device — connected straight to Audiobookshelf.
@@ -50,7 +50,7 @@ const kJobExtract = 'extractEntities';
 const kJobImages = 'generateImages';
 
 /// Error recorded on a job that never ran because [failedType] failed
-/// earlier in its chapter. Same wording as the Diorama server's.
+/// earlier in its chapter. Same wording as the Companion server's.
 String blockedJobError(String failedType) {
   final step = switch (failedType) {
     kJobDownload => 'download',
@@ -78,7 +78,7 @@ bool shouldNotifySettle(String? previous, String next) {
 @Riverpod(keepAlive: true)
 TranscriptionEngine transcriptionEngine(Ref ref) {
   // iOS gets Metal-accelerated whisper (vendored framework), Android gets
-  // Vulkan (vendored libdiorama_whisper.so, probe-gated per device);
+  // Vulkan (vendored libcompanion_whisper.so, probe-gated per device);
   // everything else (and any load failure) falls back to the CPU engine.
   if (!kIsWeb && Platform.isIOS) {
     try {
@@ -172,7 +172,7 @@ PipelineService pipelineService(Ref ref) {
   return service;
 }
 
-/// Entry point for processing. Connected through a Diorama server, the
+/// Entry point for processing. Connected through a Companion server, the
 /// server runs the pipeline (results mirror in via [ServerSync]); connected
 /// straight to ABS, this device's sequential job loop over the Drift queue
 /// does:
@@ -187,13 +187,13 @@ class PipelineService {
 
   // --- Enqueueing ------------------------------------------------------------
 
-  /// Throws [DioramaUnreachable] when the Diorama server is down. There is no
+  /// Throws [CompanionUnreachable] when the Companion server is down. There is no
   /// on-device fallback then: the audio comes through that server too.
   Future<ProcessTarget> enqueueBook(String bookId) async {
     // User-tap entry point (guaranteed foreground) — the one contextual
     // moment to ask for notification permission.
     await PipelineNotifications.ensurePermission();
-    final server = _ref.read(dioramaApiProvider);
+    final server = _ref.read(companionApiProvider);
     if (server != null) {
       await _onServer(bookId, server.process(bookId, artStyle: _artStyle));
       return ProcessTarget.server;
@@ -264,7 +264,7 @@ class PipelineService {
   }
 
   Future<ProcessTarget> reprocessBook(String bookId) async {
-    final server = _ref.read(dioramaApiProvider);
+    final server = _ref.read(companionApiProvider);
     if (server != null) {
       await _onServer(
         bookId,
@@ -285,9 +285,9 @@ class PipelineService {
   Future<void> reprocessImages(String bookId) async {
     final row = await _db.companionBookById(bookId);
     if (row?.processor == kProcessorServer) {
-      final server = _ref.read(dioramaApiProvider);
+      final server = _ref.read(companionApiProvider);
       if (server == null) {
-        throw const DioramaApiException('Not connected to a Diorama server');
+        throw const CompanionApiException('Not connected to a Companion server');
       }
       await server.reprocess(bookId, scope: 'images', artStyle: _artStyle);
       _ref.read(serverSyncProvider.notifier).kick();

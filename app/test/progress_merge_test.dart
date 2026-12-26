@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diorama/features/player/application/progress_controller.dart';
-import 'package:diorama/features/settings/application/settings_controller.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/features/player/application/progress_controller.dart';
+import 'package:audiobook_companion/features/settings/application/settings_controller.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -65,7 +65,7 @@ void main() {
     expect(current(), 7000);
     void signIn(String user) =>
         container.read(settingsControllerProvider.notifier).connect(
-            serverUrl: 'http://x', viaDiorama: false, username: user,
+            serverUrl: 'http://x', viaCompanion: false, username: user,
             userId: user);
     container.read(progressControllerProvider.notifier).update('b1', 8000);
     signIn('u2');

@@ -14,8 +14,8 @@ import '../features/settings/domain/app_settings.dart';
 import 'router.dart';
 import 'toast.dart';
 
-class DioramaApp extends ConsumerWidget {
-  const DioramaApp({super.key});
+class AudiobookCompanionApp extends ConsumerWidget {
+  const AudiobookCompanionApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +25,7 @@ class DioramaApp extends ConsumerWidget {
     // Instantiate the pipeline early: resets orphaned jobs and resumes
     // unfinished processing after a crash/kill.
     ref.watch(pipelineServiceProvider);
-    // Mirror the Diorama server's queue + content (no-op without a server).
+    // Mirror the Companion server's queue + content (no-op without a server).
     ref.watch(serverSyncProvider.select((_) => null));
     // Riverpod pauses what a provider listens to while no widget watches it.
     // These must keep hearing the engine and the network on every screen.
@@ -38,7 +38,7 @@ class DioramaApp extends ConsumerWidget {
         ref.watch(settingsControllerProvider.select((s) => s.accentName));
     final accent = NeoAccent.byName(accentName);
     return MaterialApp.router(
-      title: 'Diorama',
+      title: 'Audiobook Companion',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(brightness: Brightness.light, accent: accent),
       darkTheme: buildTheme(brightness: Brightness.dark, accent: accent),

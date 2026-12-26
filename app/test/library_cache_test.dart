@@ -1,4 +1,4 @@
-import 'package:diorama/core/db/app_database.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

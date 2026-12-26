@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diorama/features/entities/data/mock_companion_repository.dart';
-import 'package:diorama/features/entities/domain/companion_repository.dart';
-import 'package:diorama/features/entities/domain/story_entity.dart';
-import 'package:diorama/features/library/data/mock_library.dart';
+import 'package:audiobook_companion/features/entities/data/mock_companion_repository.dart';
+import 'package:audiobook_companion/features/entities/domain/companion_repository.dart';
+import 'package:audiobook_companion/features/entities/domain/story_entity.dart';
+import 'package:audiobook_companion/features/library/data/mock_library.dart';
 
 void main() {
   final repo = MockCompanionRepository();

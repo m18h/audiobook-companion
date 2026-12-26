@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/abs/abs_api.dart';
 import '../../../core/design_system/neo_tokens.dart';
-import '../../../core/design_system/widgets/diorama_mark.dart';
+import '../../../core/design_system/widgets/brand_mark.dart';
 import '../../../core/design_system/widgets/halftone.dart';
 import '../../../core/design_system/widgets/neo_widgets.dart';
 import '../application/connect_service.dart';
@@ -78,7 +78,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           AbsFailureKind.network =>
             'Can’t reach the server. Check the address and your network.',
           AbsFailureKind.notFound =>
-            'That doesn’t look like a Diorama or Audiobookshelf server.',
+            'That doesn’t look like a Companion or Audiobookshelf server.',
           AbsFailureKind.server =>
             'The server is up, but Audiobookshelf isn’t answering.',
           _ => 'Connection failed: ${e.message}',
@@ -137,12 +137,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                 children: [
                   Row(
                     children: [
-                      const DioramaMark(size: 44),
-                      const SizedBox(width: 12),
+                      const BrandMark(size: 64),
+                      const SizedBox(width: 14),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const DioramaWordmark(fontSize: 26),
+                          const BrandWordmark(fontSize: 26),
+                          const SizedBox(height: 4),
                           Text('FOR AUDIOBOOKSHELF',
                               style: neo.mono(9, letterSpacing: 1.4)),
                         ],
@@ -160,7 +161,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       style: neo.display(29, weight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   Text(
-                    'Connect to your Diorama server and sign in with your '
+                    'Connect to your Companion server and sign in with your '
                     'Audiobookshelf account. Every book gets a transcript, a '
                     'cast of characters and illustrated chapters.',
                     style: neo.body(14, color: neo.muted, height: 1.45),
@@ -172,9 +173,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _Field(
-                          label: 'Diorama server URL',
+                          label: 'Companion server URL',
                           controller: _url,
-                          hint: 'https://diorama.example.com',
+                          hint: 'https://companion.example.com',
                           keyboardType: TextInputType.url,
                           onChanged: (_) {
                             if (_error != null) setState(() => _error = null);
@@ -213,7 +214,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'No Diorama server? Enter your Audiobookshelf address '
+                    'No Companion server? Enter your Audiobookshelf address '
                     'instead and books are processed on this device.',
                     style: neo.body(11, color: neo.muted),
                   ),

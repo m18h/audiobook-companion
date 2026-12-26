@@ -12,7 +12,7 @@ class CompanionBooks extends Table {
   IntColumn get updatedAt => integer()();
 
   /// Who runs this book's jobs: `local` (this device's pipeline) or
-  /// `server` (the Diorama server — jobs/content here are a read-only
+  /// `server` (the Companion server — jobs/content here are a read-only
   /// mirror the local loop never touches).
   TextColumn get processor =>
       text().withDefault(const Constant(kProcessorLocal))();
@@ -39,7 +39,7 @@ class BookChapters extends Table {
   TextColumn get summary => text().withDefault(const Constant(''))();
 
   /// JSON list of the audio this chapter covers (`AudioPiece`); empty for
-  /// chapters mirrored from the Diorama server.
+  /// chapters mirrored from the Companion server.
   TextColumn get audio => text().withDefault(const Constant('[]'))();
 
   @override
@@ -133,7 +133,7 @@ class LibraryBooks extends Table {
 /// Generated companion art. One row per image; on-device art lives at
 /// [filePath] under the book's images directory. Server-processed books
 /// mirror rows with an empty [filePath] — the image streams from the
-/// Diorama server by [id].
+/// Companion server by [id].
 class ImageAssets extends Table {
   TextColumn get id => text()();
   TextColumn get bookId => text()();
@@ -229,7 +229,7 @@ class BookMedia extends Table {
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'diorama'));
+    : super(executor ?? driftDatabase(name: 'audiobook_companion'));
 
   @override
   int get schemaVersion => 6;
@@ -261,7 +261,7 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  /// Books whose jobs belong to the Diorama server — excluded from every
+  /// Books whose jobs belong to the Companion server — excluded from every
   /// local-loop query.
   Expression<bool> _isLocalBook(GeneratedColumn<String> bookId) =>
       bookId.isNotInQuery(
@@ -487,7 +487,7 @@ class AppDatabase extends _$AppDatabase {
 
   // --- Server mirror ---------------------------------------------------------
 
-  /// Now connected without a Diorama server: mirrors still queued/processing
+  /// Now connected without a Companion server: mirrors still queued/processing
   /// can never settle, so drop them (finished mirrors keep their text).
   Future<void> forgetActiveServerBooks() async {
     final rows =

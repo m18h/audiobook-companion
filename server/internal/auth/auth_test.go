@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"diorama/server/internal/abs"
+	"companion/server/internal/abs"
 )
 
 // fakeABS answers /api/me and /api/items/{id} with configurable statuses.
@@ -37,8 +37,8 @@ func fakeABS(t *testing.T, meStatus, itemStatus *int, calls *atomic.Int32) *http
 func handler(a *Authenticator) http.Handler {
 	mux := http.NewServeMux()
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
-	mux.Handle("GET /diorama/status", a.Middleware(ok))
-	mux.Handle("GET /diorama/books/{bookId}/companion", a.Middleware(a.RequireItem(ok)))
+	mux.Handle("GET /companion/status", a.Middleware(ok))
+	mux.Handle("GET /companion/books/{bookId}/companion", a.Middleware(a.RequireItem(ok)))
 	return mux
 }
 
@@ -60,17 +60,17 @@ func TestStatusMapping(t *testing.T) {
 		token      string
 		wantStatus int
 	}{
-		{"valid token", 200, 200, "/diorama/status", "user-token", 204},
-		{"missing token", 200, 200, "/diorama/status", "", 401},
-		{"ABS rejects token", 200, 200, "/diorama/status", "stale-token", 401},
-		{"ABS 403 on me", 403, 200, "/diorama/status", "user-token", 401},
-		{"ABS 500", 500, 200, "/diorama/status", "user-token", 502},
-		{"ABS 503", 503, 200, "/diorama/status", "user-token", 502},
-		{"item visible", 200, 200, "/diorama/books/li_1/companion", "user-token", 204},
-		{"item 404", 200, 404, "/diorama/books/li_1/companion", "user-token", 404},
-		{"item 403 is not a sign-out", 200, 403, "/diorama/books/li_1/companion", "user-token", 404},
-		{"item 401", 200, 401, "/diorama/books/li_1/companion", "user-token", 401},
-		{"item ABS 502", 200, 502, "/diorama/books/li_1/companion", "user-token", 502},
+		{"valid token", 200, 200, "/companion/status", "user-token", 204},
+		{"missing token", 200, 200, "/companion/status", "", 401},
+		{"ABS rejects token", 200, 200, "/companion/status", "stale-token", 401},
+		{"ABS 403 on me", 403, 200, "/companion/status", "user-token", 401},
+		{"ABS 500", 500, 200, "/companion/status", "user-token", 502},
+		{"ABS 503", 503, 200, "/companion/status", "user-token", 502},
+		{"item visible", 200, 200, "/companion/books/li_1/companion", "user-token", 204},
+		{"item 404", 200, 404, "/companion/books/li_1/companion", "user-token", 404},
+		{"item 403 is not a sign-out", 200, 403, "/companion/books/li_1/companion", "user-token", 404},
+		{"item 401", 200, 401, "/companion/books/li_1/companion", "user-token", 401},
+		{"item ABS 502", 200, 502, "/companion/books/li_1/companion", "user-token", 502},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -90,7 +90,7 @@ func TestUnreachableABSIs502(t *testing.T) {
 	url := srv.URL
 	srv.Close()
 	a := New(abs.New(url, "k"), slog.New(slog.NewTextHandler(io.Discard, nil)))
-	if got := do(handler(a), "/diorama/status", "user-token"); got != 502 {
+	if got := do(handler(a), "/companion/status", "user-token"); got != 502 {
 		t.Fatalf("status %d, want 502", got)
 	}
 }
@@ -102,7 +102,7 @@ func TestPositiveResultsAreCached(t *testing.T) {
 	a := New(abs.New(srv.URL, "k"), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	h := handler(a)
 	for range 3 {
-		if got := do(h, "/diorama/books/li_1/companion", "user-token"); got != 204 {
+		if got := do(h, "/companion/books/li_1/companion", "user-token"); got != 204 {
 			t.Fatalf("status %d", got)
 		}
 	}
@@ -111,7 +111,7 @@ func TestPositiveResultsAreCached(t *testing.T) {
 	}
 	// Rejections are not cached: a now-valid answer goes through.
 	me = 500
-	if got := do(h, "/diorama/status", "other-token"); got != 401 {
+	if got := do(h, "/companion/status", "other-token"); got != 401 {
 		t.Fatalf("other token: %d", got)
 	}
 }

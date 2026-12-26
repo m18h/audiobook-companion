@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"diorama/server/internal/abs"
-	"diorama/server/internal/media"
-	"diorama/server/internal/store"
-	"diorama/server/internal/transcribe"
+	"companion/server/internal/abs"
+	"companion/server/internal/media"
+	"companion/server/internal/store"
+	"companion/server/internal/transcribe"
 )
 
 func plan(chapters []abs.Chapter, files ...abs.AudioFile) []store.Chapter {

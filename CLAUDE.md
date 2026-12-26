@@ -1,8 +1,10 @@
-# CLAUDE.md — Diorama
+# CLAUDE.md — Audiobook Companion
 
 ## What this is
 
-**Diorama**: a Flutter companion app (iOS/Android, phone + tablet) for a self-hosted
+**Audiobook Companion** (store ID `dev.essandoh.audiobookcompanion`, published by
+Essandoh.DEV; called Diorama until Dec 2026, a name the prototypes still use): a
+Flutter companion app (iOS/Android, phone + tablet) for a self-hosted
 Audiobookshelf server, plus a **self-hosted Go server** that sits in front of ABS. It
 streams/plays audiobooks, transcribes them with **whisper.cpp**, and uses **Gemini** to
 generate spoiler-gated Characters, Places, and illustrated Chapters — image generation takes
@@ -12,16 +14,16 @@ Repo layout: `app/` (Flutter), `server/` (Go — the processing pipeline),
 `third_party/` (whisper.cpp + Vulkan-Headers, shared by the Android build and the
 server's whisper-server), `docs/`, `prototypes/`, `sample-books/`.
 
-**One server URL, two modes** (`AppSettings.serverUrl` + `viaDiorama`, detected from
+**One server URL, two modes** (`AppSettings.serverUrl` + `viaCompanion`, detected from
 `GET /healthz` at connect):
 
-- **Diorama server (the normal setup):** the app talks ONLY to it. Login, token
+- **Companion server (the normal setup):** the app talks ONLY to it. Login, token
   refresh, library, covers and audio are proxied to ABS; books process there
   (whisper-server sidecar or Gemini, with the server's own key) and the app mirrors
   results. When it is down there is no login, library or download, and **no
   on-device fallback** (the audio comes through it too): Process reports it
   unreachable.
-- **Straight to ABS (no Diorama server):** the on-device pipeline below runs.
+- **Straight to ABS (no Companion server):** the on-device pipeline below runs.
 
 Per book, `companion_books.processor` (`local`|`server`) says where it ran.
 
@@ -43,17 +45,17 @@ Two load-bearing ideas govern everything:
 their Gemini key) — not our infrastructure. PocketBase is still a later phase scoped to
 **subscriptions/payments tracking only**.
 
-## Diorama server (`server/`)
+## Companion server (`server/`)
 
-Go (module `diorama/server`), stdlib `net/http`, pure-Go SQLite (`modernc.org/sqlite`,
+Go (module `companion/server`), stdlib `net/http`, pure-Go SQLite (`modernc.org/sqlite`,
 `CGO_ENABLED=0`), hand-rolled Gemini REST client. Contract: `server/API.md` — the app
-side is `app/lib/core/diorama/diorama_api.dart`; change both together.
+side is `app/lib/core/companion/companion_api.dart`; change both together.
 
 - **ABS proxy** (`internal/api/proxy.go`): `/login`, `/logout`, `/auth/*`, `/status`
   and `/api/*` go to ABS verbatim with the caller's credentials, never the server's
-  API key. Own routes live under `/diorama/`; NEVER add one under `/api/`, that
+  API key. Own routes live under `/companion/`; NEVER add one under `/api/`, that
   namespace is ABS's.
-- **Auth:** ABS owns accounts and tokens. For `/diorama/*` the server validates the ABS
+- **Auth:** ABS owns accounts and tokens. For `/companion/*` the server validates the ABS
   access token against ABS `/api/me` (sha256-keyed short cache) and checks item access
   with the user's token. It answers **401 only when ABS rejected the token** and 502
   when ABS is unreachable. The app's `AbsAuthInterceptor` (one instance, on `absDio`,
@@ -62,14 +64,14 @@ side is `app/lib/core/diorama/diorama_api.dart`; change both together.
   server's own ABS API key.
 - **Pipeline:** a port of the on-device DAG (download → transcribe → extract → images),
   same priorities/retries/settle rules. Transcription posts 16 kHz WAV chunks to a
-  whisper.cpp `whisper-server` sidecar (`DIORAMA_WHISPER_URL`; model loaded once, GPU via
-  the image's cuda/vulkan tags) or Gemini (`DIORAMA_TRANSCRIBER=gemini`).
+  whisper.cpp `whisper-server` sidecar (`COMPANION_WHISPER_URL`; model loaded once, GPU via
+  the image's cuda/vulkan tags) or Gemini (`COMPANION_TRANSCRIBER=gemini`).
 - **Sync:** every companion row carries a global `rev`; each book has an `epoch` that
-  changes on wipe. `GET /diorama/books/{id}/companion?epoch&since` returns deltas (or a full
+  changes on wipe. `GET /companion/books/{id}/companion?epoch&since` returns deltas (or a full
   set on epoch mismatch). Content is book-level and **not spoiler-gated on the wire** —
   the gate stays in the app's repository layer, same as for on-device data.
 - **App mirror:** `ServerSync` (`features/pipeline/application/server_sync.dart`) polls
-  `/diorama/status` (4s while server work is in flight, 2 min idle, stopped in background),
+  `/companion/status` (4s while server work is in flight, 2 min idle, stopped in background),
   replaces mirrored jobs wholesale, pulls deltas into Drift, and fires the same
   ready/failed notifications. Server art rows have an empty `filePath`; `CompanionArt`
   streams them by id (`CachedNetworkImage` + ABS bearer). Local-loop queries exclude
@@ -119,7 +121,7 @@ speech (credits): no transcript, no summary, no art.
 **GPU transcription:** iOS uses Metal via the vendored
 `ios/WhisperMetal` pod (whisper.cpp v1.9.2 xcframework, `wm_*` C shim,
 flash_attn on). Android uses Vulkan via vendored
-`jniLibs/arm64-v8a/libdiorama_whisper.so` (whisper.cpp v1.9.2 + CPU+Vulkan
+`jniLibs/arm64-v8a/libcompanion_whisper.so` (whisper.cpp v1.9.2 + CPU+Vulkan
 backends statically linked behind the same `wm_*` shim —
 `tool/android_whisper/`, rebuilt with `make android-whisper`). Adreno
 drivers can hard-abort (uncatchable), so `WhisperVulkanEngine` probe-gates
@@ -145,7 +147,7 @@ Queue chip shows `Cloud · Gemini` when active.
 
 **Background processing (Android) + notifications:** `PipelineNotifications`
 (`core/platform/`) drives a HAND-ROLLED keepalive service
-(`android/.../ProcessingService.kt` via the `diorama/processing_service`
+(`android/.../ProcessingService.kt` via the `companion/processing_service`
 MethodChannel — flutter_foreground_task 11's null-callback service
 self-stopped after ~14s in testing, so it was dropped): startForeground +
 partial wakelock only; the pipeline stays in the MAIN isolate. Event
@@ -153,7 +155,7 @@ notifications use flutter_local_notifications. The pump loop starts/stops
 the service; `_activity` lines mirror onto its LOW-importance notification
 (percent ticks stripped). Book settle (`_maybeFinishBook`, also reached
 from `_failOrRetry`'s terminal branch) fires ready/failed notifications on
-`diorama_events` (HIGH), deduped by the `shouldNotifySettle`
+`companion_events` (HIGH), deduped by the `shouldNotifySettle`
 status-transition check. Permission prompt fires once, on the first
 Process tap. Android 15: dataSync|mediaProcessing = two 6h/24h budgets,
 reset whenever the app foregrounds; `onTimeout` stops the service cleanly.
@@ -269,8 +271,8 @@ controllers).
 ```
 app/lib/
   core/
-    abs/             # ABS REST client + auth interceptor (shared with the Diorama client)
-    diorama/         # Diorama server REST client (contract: server/API.md)
+    abs/             # ABS REST client + auth interceptor (shared with the Companion client)
+    companion/       # Companion server REST client (contract: server/API.md)
     design_system/   # NeoTokens ThemeExtension, NeoCard/NeoButton/NeoChip/NeoProgress, typography
     network/         # dio builders, TLS policy, auth + log-redaction interceptors
     db/              # Drift database, DAOs, migrations
@@ -348,12 +350,12 @@ small-maintainer forks in an ecosystem graveyard.
   `print`. (MASVS-STORAGE-3)
 - TLS enforced by default; certificate validation is never disabled; plain-HTTP server
   connections only via the explicit, frictioned LAN opt-in, surfaced in Settings. The
-  Diorama server relays ABS passwords and tokens: it never stores or logs request
+  Companion server relays ABS passwords and tokens: it never stores or logs request
   bodies, headers or query strings. (MASVS-NETWORK-1)
 - Validate the server URL (scheme allowlist, no embedded credentials) and **schema-validate every
   Gemini JSON response before persisting**. (MASVS-CODE-4)
 - Transcripts and generated art never leave the user's own infrastructure (device or their
-  self-hosted Diorama server) except transcript text/audio sent to their own Gemini key.
+  self-hosted Companion server) except transcript text/audio sent to their own Gemini key.
   No analytics/telemetry in v1.
 
 ## Pipeline invariants

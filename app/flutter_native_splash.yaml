@@ -1,4 +1,4 @@
-# Splash screens: paper/ink backgrounds with the Diorama mark, no Flutter
+# Splash screens: paper/ink backgrounds with the brand mark, no Flutter
 # branding anywhere.
 # Regenerate sources first: flutter test tool/generate_brand_assets.dart
 # then: dart run flutter_native_splash:create

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 /// - Android: FLAG_KEEP_SCREEN_ON + setSustainedPerformanceMode(true)
 /// - iOS: isIdleTimerDisabled + ProcessInfo activity + background task grace
 class ProcessingBoost {
-  static const _channel = MethodChannel('diorama/processing_boost');
+  static const _channel = MethodChannel('companion/processing_boost');
 
   /// Ref-counted: the scheduler and the user-facing keep-awake toggle can
   /// each hold the boost; native start/stop fire on 0↔1 transitions only.

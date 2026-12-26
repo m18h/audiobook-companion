@@ -1511,7 +1511,7 @@ class CompanionBook extends DataClass implements Insertable<CompanionBook> {
   final int updatedAt;
 
   /// Who runs this book's jobs: `local` (this device's pipeline) or
-  /// `server` (the Diorama server — jobs/content here are a read-only
+  /// `server` (the Companion server — jobs/content here are a read-only
   /// mirror the local loop never touches).
   final String processor;
 
@@ -1983,7 +1983,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
   final String summary;
 
   /// JSON list of the audio this chapter covers (`AudioPiece`); empty for
-  /// chapters mirrored from the Diorama server.
+  /// chapters mirrored from the Companion server.
   final String audio;
   const BookChapter({
     required this.bookId,

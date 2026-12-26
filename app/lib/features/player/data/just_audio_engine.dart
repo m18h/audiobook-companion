@@ -22,7 +22,7 @@ class JustAudioEngine implements PlaybackEngine {
     final controls = await AudioService.init(
       builder: _SystemControls.new,
       config: AudioServiceConfig(
-        androidNotificationChannelId: 'diorama_playback',
+        androidNotificationChannelId: 'companion_playback',
         androidNotificationChannelName: 'Playback',
         androidNotificationIcon: 'drawable/ic_launcher_monochrome',
         androidStopForegroundOnPause: true,

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"diorama/server/internal/gemini"
-	"diorama/server/internal/store"
+	"companion/server/internal/gemini"
+	"companion/server/internal/store"
 )
 
 // runJob executes the current job and records its outcome. Returns how

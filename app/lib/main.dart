@@ -50,6 +50,6 @@ Future<void> main() async {
       initialSettingsProvider.overrideWithValue(initial),
       initialTokensProvider.overrideWithValue(tokens),
     ],
-    child: const DioramaApp(),
+    child: const AudiobookCompanionApp(),
   ));
 }

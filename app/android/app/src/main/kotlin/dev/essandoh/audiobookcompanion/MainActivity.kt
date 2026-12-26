@@ -1,4 +1,4 @@
-package dev.essandoh.diorama
+package dev.essandoh.audiobookcompanion
 
 import android.content.Intent
 import android.os.Build
@@ -14,7 +14,7 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "diorama/processing_boost"
+            "companion/processing_boost"
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 // Keep the device awake and (where supported) hold sustained
@@ -52,7 +52,7 @@ class MainActivity : AudioServiceActivity() {
         // plugin's null-callback service self-stopped in testing).
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "diorama/processing_service"
+            "companion/processing_service"
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "start", "update" -> {

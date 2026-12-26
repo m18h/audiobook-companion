@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design_system/neo_tokens.dart';
-import '../core/design_system/widgets/diorama_mark.dart';
+import '../core/design_system/widgets/brand_mark.dart';
 import '../core/design_system/widgets/neo_widgets.dart';
 import '../features/library/application/library_providers.dart';
 import '../features/pipeline/application/pipeline_controller.dart';
@@ -207,9 +207,9 @@ class _Sidebar extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Row(children: [
-              DioramaMark(size: 34),
+              BrandMark(size: 34),
               SizedBox(width: 10),
-              DioramaWordmark(fontSize: 19),
+              BrandWordmark(fontSize: 19),
             ]),
             const SizedBox(height: 28),
             _NavItem(

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build libdiorama_whisper.so — whisper.cpp (CPU + Vulkan) statically linked
+# Build libcompanion_whisper.so — whisper.cpp (CPU + Vulkan) statically linked
 # behind the wm_* shim — for arm64-v8a, and drop it into jniLibs.
 #
 # Host prerequisites (macOS):
@@ -70,7 +70,7 @@ mkdir -p "$JNILIBS"
   "$ROOT/tool/android_whisper/whisper_android_shim.c"
 "$TOOLCHAIN_BIN/aarch64-linux-android$API-clang++" \
   -shared -fPIC \
-  -o "$JNILIBS/libdiorama_whisper.so" \
+  -o "$JNILIBS/libcompanion_whisper.so" \
   "$BUILD/whisper_android_shim.o" \
   -Wl,--start-group "${ARCHIVES[@]}" -Wl,--end-group \
   -static-libstdc++ \
@@ -78,9 +78,9 @@ mkdir -p "$JNILIBS"
   -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
   -Wl,--gc-sections
 
-"$TOOLCHAIN_BIN/llvm-strip" --strip-unneeded "$JNILIBS/libdiorama_whisper.so"
+"$TOOLCHAIN_BIN/llvm-strip" --strip-unneeded "$JNILIBS/libcompanion_whisper.so"
 
 # Verify 16KB alignment (want: align 2**14).
-"$TOOLCHAIN_BIN/llvm-objdump" -p "$JNILIBS/libdiorama_whisper.so" |
+"$TOOLCHAIN_BIN/llvm-objdump" -p "$JNILIBS/libcompanion_whisper.so" |
   grep -A1 LOAD | grep align | sort -u
-ls -lh "$JNILIBS/libdiorama_whisper.so"
+ls -lh "$JNILIBS/libcompanion_whisper.so"

@@ -4,9 +4,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/features/ai/extraction_service.dart';
-import 'package:diorama/features/ai/gemini_api.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/features/ai/extraction_service.dart';
+import 'package:audiobook_companion/features/ai/gemini_api.dart';
 
 class _FakeGemini implements GeminiApi {
   _FakeGemini(this.responses);

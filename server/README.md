@@ -1,15 +1,15 @@
-# Diorama server
+# Companion server
 
 A small Go service that runs in front of your [Audiobookshelf](https://www.audiobookshelf.org/)
-(ABS) server. The Diorama app connects only to this server: sign-in, library, covers
-and audio are proxied to ABS, and Diorama does the heavy lifting so phones don't
+(ABS) server. The Audiobook Companion app connects only to this server: sign-in, library, covers
+and audio are proxied to ABS, and it does the heavy lifting so phones don't
 have to:
 
 1. **Downloads** the book's audio files from ABS (with the server's own ABS API key).
    Chapters are the ones ABS shows, also when they all sit in one M4B; a book
    without chapters gets one per audio file.
 2. **Transcribes** it — on your hardware via a whisper.cpp `whisper-server`
-   sidecar (default), or through your Gemini key (`DIORAMA_TRANSCRIBER=gemini`,
+   sidecar (default), or through your Gemini key (`COMPANION_TRANSCRIBER=gemini`,
    uploads audio to Google). The book's title, author and the names found so far
    go along as spelling hints.
 3. **Extracts** characters and places per chapter with Gemini: a rolling entity
@@ -20,7 +20,7 @@ have to:
    using the book's cover (plus its nearest series siblings' covers) as style
    references.
 
-The Diorama app syncs the results (`GET /diorama/books/{id}/companion`, delta sync
+The app syncs the results (`GET /companion/books/{id}/companion`, delta sync
 by rev/epoch) and gates spoilers on the device by each listener's own furthest
 position.
 
@@ -40,16 +40,16 @@ the last finished ~10-minute chunk.
 
 | Variable | Default | |
 |---|---|---|
-| `DIORAMA_LISTEN` | `:8484` | HTTP listen address |
-| `DIORAMA_DATA_DIR` | `./data` (`/data` in Docker) | SQLite DB, audio cache, transcription checkpoints, generated images |
-| `DIORAMA_ABS_URL` | — **required** | ABS base URL as reachable from the server (`http(s)://`, no credentials) |
-| `DIORAMA_ABS_API_KEY` / `_FILE` | — **required** | ABS API key for background work (downloads, covers, item metadata) |
-| `DIORAMA_GEMINI_API_KEY` / `_FILE` | — | Your Gemini key. Without it, extraction and image jobs wait in `waitingKey` |
-| `DIORAMA_TRANSCRIBER` | `whisper` | `whisper` (sidecar) or `gemini` (needs the Gemini key; sends audio to Google, ~$0.06/audiobook-hour) |
-| `DIORAMA_WHISPER_URL` | — (required for `whisper`) | `whisper-server` base URL, e.g. `http://whisper:8080` |
-| `DIORAMA_IMAGES` | `true` | Generate companion art (paid, ~$0.034/image at 1K; no free tier) |
-| `DIORAMA_IMAGE_DRY_RUN` | `false` | Log every image prompt but skip the paid call |
-| `DIORAMA_DEBUG` | — | `1` enables debug logs (per-request lines) |
+| `COMPANION_LISTEN` | `:8484` | HTTP listen address |
+| `COMPANION_DATA_DIR` | `./data` (`/data` in Docker) | SQLite DB, audio cache, transcription checkpoints, generated images |
+| `COMPANION_ABS_URL` | — **required** | ABS base URL as reachable from the server (`http(s)://`, no credentials) |
+| `COMPANION_ABS_API_KEY` / `_FILE` | — **required** | ABS API key for background work (downloads, covers, item metadata) |
+| `COMPANION_GEMINI_API_KEY` / `_FILE` | — | Your Gemini key. Without it, extraction and image jobs wait in `waitingKey` |
+| `COMPANION_TRANSCRIBER` | `whisper` | `whisper` (sidecar) or `gemini` (needs the Gemini key; sends audio to Google, ~$0.06/audiobook-hour) |
+| `COMPANION_WHISPER_URL` | — (required for `whisper`) | `whisper-server` base URL, e.g. `http://whisper:8080` |
+| `COMPANION_IMAGES` | `true` | Generate companion art (paid, ~$0.034/image at 1K; no free tier) |
+| `COMPANION_IMAGE_DRY_RUN` | `false` | Log every image prompt but skip the paid call |
+| `COMPANION_DEBUG` | — | `1` enables debug logs (per-request lines) |
 
 `*_FILE` variants read the secret from a file (Docker secrets); set one form
 or the other, not both. The server exits at startup with every config problem
@@ -69,16 +69,16 @@ with the art style, the whole cover reference set and the model.
 ## Creating an ABS API key
 
 In Audiobookshelf (v2.26+): **Settings → API Keys → Add API Key**. Give it a
-name ("Diorama server"), no expiry, and act as a user that can see every
+name ("Companion server"), no expiry, and act as a user that can see every
 library you want processed (an admin, or a dedicated user with access to those
 libraries). Copy the key — ABS shows it once.
 
 ## Sign-in and exposure
 
-There are no Diorama accounts. Users enter this server's address in the app and
+This server has no accounts of its own. Users enter this server's address in the app and
 sign in with their ABS username and password; `/login`, `/logout`, `/auth/*`,
 `/status` and `/api/*` are forwarded to ABS with the caller's own credentials,
-never with the server's API key. For its own `/diorama/*` routes the server checks
+never with the server's API key. For its own `/companion/*` routes the server checks
 the bearer token against ABS (`/api/me`) and each book against that user's access
 (`/api/items/{id}`), caching positive answers for 5 minutes.
 
@@ -107,11 +107,11 @@ Then, in `server/`:
 
 ```bash
 brew install ffmpeg      # if needed
-export DIORAMA_ABS_URL=http://localhost:13378
-export DIORAMA_ABS_API_KEY=...            # see above
-export DIORAMA_GEMINI_API_KEY=...         # optional
-export DIORAMA_WHISPER_URL=http://127.0.0.1:8080
-make run                                  # builds bin/diorama-server, data in ./data
+export COMPANION_ABS_URL=http://localhost:13378
+export COMPANION_ABS_API_KEY=...            # see above
+export COMPANION_GEMINI_API_KEY=...         # optional
+export COMPANION_WHISPER_URL=http://127.0.0.1:8080
+make run                                  # builds bin/companion-server, data in ./data
 ```
 
 `make test`, `make vet` and `make build` cover the rest; all tests use fakes
@@ -136,10 +136,10 @@ docker compose up -d
   the `deploy` block) or `main-vulkan` (AMD/Intel; pass `/dev/dri`). ARM64
   hosts use `main-arm64` / `main-vulkan-arm64`.
 - The model loads once at sidecar startup and stays loaded.
-- `DIORAMA_ABS_URL` is how the *container* reaches ABS: the ABS service name
+- `COMPANION_ABS_URL` is how the *container* reaches ABS: the ABS service name
   if they share a Docker network (see the commented `networks` block), or its
   public URL.
-- Data (DB, images, checkpoints) lives in the `diorama-data` volume.
+- Data (DB, images, checkpoints) lives in the `companion-data` volume.
 
 The image is multi-stage (`CGO_ENABLED=0` static binary on Alpine with ffmpeg),
 runs as a non-root user and exposes `8484`; `make docker` builds it.
@@ -150,16 +150,16 @@ The full contract is in [API.md](API.md). Summary:
 
 | Route | |
 |---|---|
-| `GET /healthz` | Liveness, `app: "diorama"`, `transcriber` / `geminiConfigured` (no auth) |
+| `GET /healthz` | Liveness, `app: "audiobook-companion"`, `transcriber` / `geminiConfigured` (no auth) |
 | `/login`, `/logout`, `/auth/*`, `/status`, `/api/*` | Proxied to ABS |
-| `GET /diorama/status` | Queue snapshot: pause flag, activity line, books with job states |
-| `POST /diorama/books/{id}/process` | Enqueue (or re-arm failed jobs) → `202` book |
-| `POST /diorama/books/{id}/reprocess` | `scope: all` (wipe, new epoch) or `images` (new art, new epoch) → `202` book |
-| `POST /diorama/pipeline/pause` · `/resume` | Server-wide pause, persisted across restarts |
-| `GET /diorama/books/{id}/companion?epoch=&since=` | Full or delta companion data |
-| `GET /diorama/books/{id}/images/{imageId}` | Image bytes (immutable per id) |
+| `GET /companion/status` | Queue snapshot: pause flag, activity line, books with job states |
+| `POST /companion/books/{id}/process` | Enqueue (or re-arm failed jobs) → `202` book |
+| `POST /companion/books/{id}/reprocess` | `scope: all` (wipe, new epoch) or `images` (new art, new epoch) → `202` book |
+| `POST /companion/pipeline/pause` · `/resume` | Server-wide pause, persisted across restarts |
+| `GET /companion/books/{id}/companion?epoch=&since=` | Full or delta companion data |
+| `GET /companion/books/{id}/images/{imageId}` | Image bytes (immutable per id) |
 
-All `/diorama/*` routes need `Authorization: Bearer <ABS access token>`. `401`
+All `/companion/*` routes need `Authorization: Bearer <ABS access token>`. `401`
 means ABS rejected that token — nothing else; `502` means ABS is unreachable
 (or rejected the *server's* API key). JSON responses are gzipped when the
 client sends `Accept-Encoding: gzip`; image bytes never are. Nullable fields
@@ -175,7 +175,7 @@ Server behaviour where the contract leaves room:
   stored style (`storybook` for new books); unknown styles or scopes → `400`.
   `process` on a known book also updates its art style for art not yet drawn.
 - A book with no audio files → `422`. `reprocess` with `scope: images` while
-  `DIORAMA_IMAGES=false` → `409`.
+  `COMPANION_IMAGES=false` → `409`.
 - When a job fails for good, the jobs downstream of it in the same chapter are
   marked `failed` ("Skipped: this chapter’s … failed") so the book can settle as `failed`
   instead of hanging in `processing`; `process` or a restart re-arms them.

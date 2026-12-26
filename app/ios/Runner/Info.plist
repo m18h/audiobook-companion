@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>Diorama</string>
+		<string>Audiobook Companion</string>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>audio</string>
@@ -16,7 +16,7 @@
 	     gates http behind an explicit in-app confirmation and defaults
 	     user-entered URLs to https. -->
 		<key>NSLocalNetworkUsageDescription</key>
-		<string>Diorama connects to the audiobook server on your home network.</string>
+		<string>Audiobook Companion connects to the audiobook server on your home network.</string>
 		<key>NSAppTransportSecurity</key>
 		<dict>
 			<key>NSAllowsArbitraryLoads</key>
@@ -29,7 +29,7 @@
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-		<string>diorama</string>
+		<string>Companion</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>

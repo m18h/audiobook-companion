@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diorama/core/abs/abs_api.dart';
-import 'package:diorama/core/abs/abs_dtos.dart';
+import 'package:audiobook_companion/core/abs/abs_api.dart';
+import 'package:audiobook_companion/core/abs/abs_dtos.dart';
 
 /// Minimal fake adapter: route → (status, json body).
 class _FakeAdapter implements HttpClientAdapter {

@@ -7,7 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/abs/token_controller.dart';
 import '../../../core/db/db_provider.dart';
-import '../../../core/diorama/diorama_api.dart';
+import '../../../core/companion/companion_api.dart';
 import '../../../core/design_system/neo_tokens.dart';
 import '../../../core/design_system/widgets/halftone.dart';
 import '../../../core/utils/mock_flags.dart';
@@ -30,7 +30,7 @@ String _slot(String kind, String targetId, int variantIndex) =>
 @riverpod
 Stream<Map<String, String>> bookArtPaths(Ref ref, String bookId) {
   if (mockSignedIn) return Stream.value(const {});
-  final server = ref.watch(dioramaApiProvider);
+  final server = ref.watch(companionApiProvider);
   final revealed = ref.watch(revealedChapterProvider(bookId));
   return ref.watch(appDatabaseProvider).watchImageAssets(bookId).map((rows) => {
         for (final r in rows)

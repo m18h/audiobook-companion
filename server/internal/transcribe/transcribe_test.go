@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"diorama/server/internal/gemini"
-	"diorama/server/internal/media"
+	"companion/server/internal/gemini"
+	"companion/server/internal/media"
 )
 
 func TestParseClipTimestamp(t *testing.T) {

@@ -1,18 +1,18 @@
-# Diorama server ↔ app HTTP contract (v1)
+# Companion server ↔ app HTTP contract (v1)
 
-The Diorama server is the app's **only** server: it proxies Audiobookshelf (ABS)
-and serves its own routes under `/diorama/`.
+The Companion server is the app's **only** server: it proxies Audiobookshelf (ABS)
+and serves its own routes under `/companion/`.
 
 | Path | Served by |
 |---|---|
 | `/login`, `/logout`, `/auth/*`, `/status`, `/api/*` | **ABS**, proxied verbatim |
-| `/diorama/*`, `/healthz` | Diorama (this document) |
+| `/companion/*`, `/healthz` | Companion server (this document) |
 | anything else | 404 (the ABS web UI and websocket are not exposed) |
 
 Own routes never go under `/api/`: that namespace belongs to ABS.
 
 JSON, camelCase keys, times in **milliseconds** on the global book timeline.
-All `/diorama/*` routes require `Authorization: Bearer <ABS access token>` (the
+All `/companion/*` routes require `Authorization: Bearer <ABS access token>` (the
 app's own Audiobookshelf JWT, obtained through the proxied `/login`).
 
 ## ABS proxy
@@ -36,18 +36,18 @@ app's own Audiobookshelf JWT, obtained through the proxied `/login`).
   `GET /api/items/{id}` with the USER's token (cache 5 min per token+item);
   404 from ABS → server **404**.
 - Background work (downloads, covers, item metadata) uses the server's own
-  ABS API key (`DIORAMA_ABS_API_KEY`), never a user token.
+  ABS API key (`COMPANION_ABS_API_KEY`), never a user token.
 
 ## Routes
 
 ### `GET /healthz` (no auth)
 ```json
-{"app": "diorama", "ok": true, "version": "0.1.0",
+{"app": "audiobook-companion", "ok": true, "version": "0.1.0",
  "transcriber": "whisper" | "gemini", "geminiConfigured": true}
 ```
-At connect the app reads `app` to tell a Diorama server from a plain ABS server.
+At connect the app reads `app` to tell a Companion server from a plain ABS server.
 
-### `GET /diorama/status`
+### `GET /companion/status`
 Whole-server queue snapshot (ids + states only, no content). Cheap; the app
 polls it every few seconds while it has server work in flight.
 ```json
@@ -73,22 +73,22 @@ polls it every few seconds while it has server work in flight.
 }
 ```
 
-### `POST /diorama/books/{bookId}/process`
+### `POST /companion/books/{bookId}/process`
 Body `{"artStyle": "storybook" | "painterly" | "ink"}`. Enqueue the book
 (insert-or-ignore jobs per chapter; if the book already exists its failed jobs
-are re-armed). `202` → the book object as in `/diorama/status`.
+are re-armed). `202` → the book object as in `/companion/status`.
 
-### `POST /diorama/books/{bookId}/reprocess`
+### `POST /companion/books/{bookId}/reprocess`
 Body `{"scope": "all" | "images", "artStyle": "…"}`.
 - `all`: wipe every row + image file of the book, new `epoch`, enqueue fresh.
 - `images`: delete image rows/files, re-arm `generateImages` jobs (same epoch;
   deleted images are reported via a full resync → bump epoch too).
 `202` → book object.
 
-### `POST /diorama/pipeline/pause` · `POST /diorama/pipeline/resume`
+### `POST /companion/pipeline/pause` · `POST /companion/pipeline/resume`
 → `{"paused": true|false}`. Server-wide (single-household server).
 
-### `GET /diorama/books/{bookId}/companion?epoch=<epoch>&since=<rev>`
+### `GET /companion/books/{bookId}/companion?epoch=<epoch>&since=<rev>`
 Delta sync of book-level companion data (NOT spoiler-gated: entities are
 book facts shared by every listener; each client gates by its own furthest
 position in its repository layer).
@@ -114,7 +114,7 @@ Upsert keys on the client: chapters `(idx)`, segments `(chapterIdx, startMs)`,
 entities `(id)`, versions `(entityId, asOfChapter)`,
 images `(kind, targetId, variantIndex)`.
 
-### `GET /diorama/books/{bookId}/images/{imageId}`
+### `GET /companion/books/{bookId}/images/{imageId}`
 Raw image bytes, `Content-Type` = stored mime type. 404 if unknown.
 Every written image gets a fresh id, so the bytes behind an id never change
 (`Cache-Control: immutable`); a redraw arrives as a new id in the next delta.

@@ -17,10 +17,10 @@ func load(env map[string]string, files map[string]string) (Config, error) {
 
 func TestLoad(t *testing.T) {
 	c, err := load(map[string]string{
-		"DIORAMA_ABS_URL":             "https://abs.example.com/",
-		"DIORAMA_ABS_API_KEY_FILE":    "/run/secrets/abs",
-		"DIORAMA_GEMINI_API_KEY_FILE": "/run/secrets/gemini",
-		"DIORAMA_WHISPER_URL":         "http://whisper:8080",
+		"COMPANION_ABS_URL":             "https://abs.example.com/",
+		"COMPANION_ABS_API_KEY_FILE":    "/run/secrets/abs",
+		"COMPANION_GEMINI_API_KEY_FILE": "/run/secrets/gemini",
+		"COMPANION_WHISPER_URL":         "http://whisper:8080",
 	}, map[string]string{"/run/secrets/abs": "abskey\n", "/run/secrets/gemini": " gkey "})
 	if err != nil {
 		t.Fatal(err)
@@ -33,12 +33,12 @@ func TestLoad(t *testing.T) {
 
 func TestLoadFailsFast(t *testing.T) {
 	cases := map[string]map[string]string{
-		"missing abs":        {"DIORAMA_WHISPER_URL": "http://w"},
-		"creds in url":       {"DIORAMA_ABS_URL": "https://u:p@abs", "DIORAMA_ABS_API_KEY": "k", "DIORAMA_WHISPER_URL": "http://w"},
-		"whisper url needed": {"DIORAMA_ABS_URL": "https://abs", "DIORAMA_ABS_API_KEY": "k"},
-		"gemini needs key":   {"DIORAMA_ABS_URL": "https://abs", "DIORAMA_ABS_API_KEY": "k", "DIORAMA_TRANSCRIBER": "gemini"},
-		"both key forms":     {"DIORAMA_ABS_URL": "https://abs", "DIORAMA_ABS_API_KEY": "k", "DIORAMA_ABS_API_KEY_FILE": "/x", "DIORAMA_WHISPER_URL": "http://w"},
-		"bad bool":           {"DIORAMA_ABS_URL": "https://abs", "DIORAMA_ABS_API_KEY": "k", "DIORAMA_WHISPER_URL": "http://w", "DIORAMA_IMAGES": "maybe"},
+		"missing abs":        {"COMPANION_WHISPER_URL": "http://w"},
+		"creds in url":       {"COMPANION_ABS_URL": "https://u:p@abs", "COMPANION_ABS_API_KEY": "k", "COMPANION_WHISPER_URL": "http://w"},
+		"whisper url needed": {"COMPANION_ABS_URL": "https://abs", "COMPANION_ABS_API_KEY": "k"},
+		"gemini needs key":   {"COMPANION_ABS_URL": "https://abs", "COMPANION_ABS_API_KEY": "k", "COMPANION_TRANSCRIBER": "gemini"},
+		"both key forms":     {"COMPANION_ABS_URL": "https://abs", "COMPANION_ABS_API_KEY": "k", "COMPANION_ABS_API_KEY_FILE": "/x", "COMPANION_WHISPER_URL": "http://w"},
+		"bad bool":           {"COMPANION_ABS_URL": "https://abs", "COMPANION_ABS_API_KEY": "k", "COMPANION_WHISPER_URL": "http://w", "COMPANION_IMAGES": "maybe"},
 	}
 	for name, env := range cases {
 		if _, err := load(env, nil); err == nil {

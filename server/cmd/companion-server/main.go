@@ -1,4 +1,4 @@
-// Command diorama-server runs the Diorama processing pipeline next to an
+// Command companion-server runs the Audiobook Companion processing pipeline next to an
 // Audiobookshelf server and serves companion data to the app.
 package main
 
@@ -17,23 +17,23 @@ import (
 	"syscall"
 	"time"
 
-	"diorama/server/internal/abs"
-	"diorama/server/internal/api"
-	"diorama/server/internal/auth"
-	"diorama/server/internal/config"
-	"diorama/server/internal/extract"
-	"diorama/server/internal/gemini"
-	"diorama/server/internal/images"
-	"diorama/server/internal/logx"
-	"diorama/server/internal/media"
-	"diorama/server/internal/pipeline"
-	"diorama/server/internal/store"
-	"diorama/server/internal/transcribe"
+	"companion/server/internal/abs"
+	"companion/server/internal/api"
+	"companion/server/internal/auth"
+	"companion/server/internal/config"
+	"companion/server/internal/extract"
+	"companion/server/internal/gemini"
+	"companion/server/internal/images"
+	"companion/server/internal/logx"
+	"companion/server/internal/media"
+	"companion/server/internal/pipeline"
+	"companion/server/internal/store"
+	"companion/server/internal/transcribe"
 )
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "diorama-server:", err)
+		fmt.Fprintln(os.Stderr, "companion-server:", err)
 		os.Exit(1)
 	}
 }
@@ -44,7 +44,7 @@ func run() error {
 		return fmt.Errorf("configuration:\n%w", err)
 	}
 	level := slog.LevelInfo
-	if os.Getenv("DIORAMA_DEBUG") == "1" {
+	if os.Getenv("COMPANION_DEBUG") == "1" {
 		level = slog.LevelDebug
 	}
 	log := logx.New(os.Stderr, level, cfg.ABSAPIKey, cfg.GeminiAPIKey)
@@ -61,7 +61,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	st, err := store.Open(ctx, filepath.Join(cfg.DataDir, "diorama.db"))
+	st, err := store.Open(ctx, filepath.Join(cfg.DataDir, "companion.db"))
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
@@ -69,7 +69,7 @@ func run() error {
 
 	absURL, err := url.Parse(cfg.ABSURL)
 	if err != nil {
-		return fmt.Errorf("DIORAMA_ABS_URL: %w", err)
+		return fmt.Errorf("COMPANION_ABS_URL: %w", err)
 	}
 	absClient := abs.New(cfg.ABSURL, cfg.ABSAPIKey)
 	gem := gemini.New(cfg.GeminiAPIKey)

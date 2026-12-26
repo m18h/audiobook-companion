@@ -1,15 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:diorama/core/abs/abs_api.dart';
-import 'package:diorama/core/abs/abs_http.dart';
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/core/db/db_provider.dart';
-import 'package:diorama/features/library/application/library_providers.dart';
-import 'package:diorama/features/player/application/download_controller.dart';
-import 'package:diorama/features/player/application/playback_providers.dart';
-import 'package:diorama/features/player/data/media_repository.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/core/abs/abs_api.dart';
+import 'package:audiobook_companion/core/abs/abs_http.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/core/db/db_provider.dart';
+import 'package:audiobook_companion/features/library/application/library_providers.dart';
+import 'package:audiobook_companion/features/player/application/download_controller.dart';
+import 'package:audiobook_companion/features/player/application/playback_providers.dart';
+import 'package:audiobook_companion/features/player/data/media_repository.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +24,7 @@ void main() {
   setUp(() async {
     abs = await FakeAbs.start();
     db = AppDatabase(NativeDatabase.memory());
-    docs = Directory.systemTemp.createTempSync('diorama_dl');
+    docs = Directory.systemTemp.createTempSync('companion_dl');
   });
   tearDown(() async {
     await db.close();

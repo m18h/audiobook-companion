@@ -1,4 +1,4 @@
-module diorama/server
+module companion/server
 
 go 1.27
 

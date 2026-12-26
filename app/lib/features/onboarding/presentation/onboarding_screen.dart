@@ -27,10 +27,10 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _index = 0;
 
-  /// A Diorama server brings its own speech model and Gemini key, so only
+  /// A Companion server brings its own speech model and Gemini key, so only
   /// the art style is left to choose.
   late final List<_Step> _steps =
-      ref.read(settingsControllerProvider).viaDiorama
+      ref.read(settingsControllerProvider).viaCompanion
           ? const [_Step.style]
           : _Step.values;
 
@@ -445,7 +445,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 _summaryRow(
                     neo, 'Gemini key', _keyValid ? 'Validated' : 'Not set'),
               ] else
-                _summaryRow(neo, 'Processing', 'On your Diorama server'),
+                _summaryRow(neo, 'Processing', 'On your Companion server'),
               _summaryRow(neo, 'Art style', _artStyle.label),
               _summaryRow(neo, 'Spoiler protection', 'On'),
             ],

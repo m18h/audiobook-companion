@@ -18,7 +18,7 @@ import '../../library/domain/book.dart';
 import '../../library/presentation/widgets/cover_art.dart';
 import '../../pipeline/application/pipeline_controller.dart';
 import '../../pipeline/application/pipeline_providers.dart';
-import '../../../core/diorama/diorama_api.dart' show DioramaUnreachable;
+import '../../../core/companion/companion_api.dart' show CompanionUnreachable;
 import '../../pipeline/application/pipeline_service.dart';
 import '../../player/application/play_sync.dart';
 import '../../player/application/player_controller.dart';
@@ -273,7 +273,7 @@ class _ProcessButton extends ConsumerWidget {
     // The server stops a running job before wiping the book; the on-device
     // loop can't, so there a book has to finish first.
     final canRestart =
-        ref.watch(settingsControllerProvider.select((s) => s.viaDiorama));
+        ref.watch(settingsControllerProvider.select((s) => s.viaCompanion));
 
     final String processingLabel;
     if (mockSignedIn) {
@@ -301,13 +301,13 @@ class _ProcessButton extends ConsumerWidget {
             : service.enqueueBook(bookId));
         toasts.show(switch (target) {
           ProcessTarget.server => re
-              ? 'Re-processing on your Diorama server'
-              : 'Queued on your Diorama server',
+              ? 'Re-processing on your Companion server'
+              : 'Queued on your Companion server',
           ProcessTarget.device =>
             re ? 'Re-processing from the top' : 'Added to the queue',
         });
-      } on DioramaUnreachable {
-        toasts.show('Can’t reach your Diorama server — try again later');
+      } on CompanionUnreachable {
+        toasts.show('Can’t reach your Companion server — try again later');
       } catch (e) {
         toasts.show('Couldn’t start processing');
       }

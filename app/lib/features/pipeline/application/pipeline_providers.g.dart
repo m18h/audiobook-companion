@@ -449,7 +449,7 @@ final class RealQueueViewProvider
   }
 }
 
-String _$realQueueViewHash() => r'ed35a76e1a49f521c58ec7599ae7d9d71ab1991e';
+String _$realQueueViewHash() => r'76c47bbbd29a42f29d7949675cd0475f42acc3a2';
 
 @ProviderFor(gpuSupport)
 final gpuSupportProvider = GpuSupportProvider._();

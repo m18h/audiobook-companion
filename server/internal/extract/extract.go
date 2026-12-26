@@ -17,8 +17,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"diorama/server/internal/gemini"
-	"diorama/server/internal/store"
+	"companion/server/internal/gemini"
+	"companion/server/internal/store"
 )
 
 // PromptVersion: bump when the extraction prompt changes.

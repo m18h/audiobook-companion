@@ -9,7 +9,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/db/db_provider.dart';
-import '../../../core/diorama/diorama_api.dart';
+import '../../../core/companion/companion_api.dart';
 import '../../../core/platform/pipeline_notifications.dart';
 import '../../../core/utils/mock_flags.dart';
 import '../../player/application/playback_providers.dart';
@@ -18,7 +18,7 @@ import 'pipeline_service.dart';
 
 part 'server_sync.g.dart';
 
-/// What the app knows about the Diorama server's queue.
+/// What the app knows about the Companion server's queue.
 class ServerQueueState {
   const ServerQueueState({
     this.reachable,
@@ -52,7 +52,7 @@ class ServerQueueState {
       );
 }
 
-/// Mirrors the Diorama server into Drift so every existing reactive query
+/// Mirrors the Companion server into Drift so every existing reactive query
 /// (queue, badges, entities, art) works unchanged: server books land as
 /// `processor = server` companion rows with their jobs replaced wholesale,
 /// and companion content arrives as rev-based deltas.
@@ -60,7 +60,7 @@ class ServerQueueState {
 /// Content is book-level and NOT spoiler-gated on the wire — the gate stays
 /// in this app's repository layer, exactly as for on-device processing.
 ///
-/// Polls `/diorama/status` every [_activeEvery] while server work is in flight,
+/// Polls `/companion/status` every [_activeEvery] while server work is in flight,
 /// [_idleEvery] otherwise; stops while the app is backgrounded.
 @Riverpod(keepAlive: true)
 class ServerSync extends _$ServerSync {
@@ -76,7 +76,7 @@ class ServerSync extends _$ServerSync {
 
   @override
   ServerQueueState build() {
-    final api = ref.watch(dioramaApiProvider);
+    final api = ref.watch(companionApiProvider);
     final connected =
         ref.watch(settingsControllerProvider.select((s) => s.connected));
     ref.onDispose(() {
@@ -115,7 +115,7 @@ class ServerSync extends _$ServerSync {
   }
 
   Future<void> setPaused(bool paused) async {
-    final api = ref.read(dioramaApiProvider);
+    final api = ref.read(companionApiProvider);
     if (api == null) return;
     final now = await api.setPaused(paused);
     if (ref.mounted) state = state.copyWith(paused: now);
@@ -128,7 +128,7 @@ class ServerSync extends _$ServerSync {
   }
 
   Future<void> _tick() async {
-    final api = ref.read(dioramaApiProvider);
+    final api = ref.read(companionApiProvider);
     if (api == null || _ticking) return;
     _ticking = true;
     var next = _idleEvery;
@@ -144,7 +144,7 @@ class ServerSync extends _$ServerSync {
         geminiConfigured: status.geminiConfigured,
       );
       if (await _apply(api, status)) next = _activeEvery;
-    } on DioramaUnreachable catch (e) {
+    } on CompanionUnreachable catch (e) {
       debugPrint('[server] unreachable: ${e.message}');
       if (ref.mounted) {
         state = state.copyWith(reachable: false, clearActivity: true);
@@ -162,7 +162,7 @@ class ServerSync extends _$ServerSync {
 
   /// Mirror statuses/jobs, then pull content for books whose cursor moved.
   /// Returns whether the server has work in flight.
-  Future<bool> _apply(DioramaApi api, ServerStatus status) async {
+  Future<bool> _apply(CompanionApi api, ServerStatus status) async {
     final db = ref.read(appDatabaseProvider);
     final local = {
       for (final r in await db.watchAllCompanionBooks().first) r.bookId: r,
@@ -222,7 +222,7 @@ class ServerSync extends _$ServerSync {
     return active;
   }
 
-  Future<void> _pull(DioramaApi api, AppDatabase db, String bookId,
+  Future<void> _pull(CompanionApi api, AppDatabase db, String bookId,
       CompanionBook? row) async {
     final delta = await api.companion(bookId,
         epoch: row?.serverEpoch, since: row?.serverRev);
@@ -299,5 +299,5 @@ class ServerSync extends _$ServerSync {
   static String _entityKind(String kind) => kind == 'character' ||
           kind == 'place'
       ? kind
-      : throw DioramaApiException('Unknown entity kind "$kind"');
+      : throw CompanionApiException('Unknown entity kind "$kind"');
 }

@@ -1,19 +1,19 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:diorama/core/abs/abs_api.dart';
-import 'package:diorama/core/abs/abs_dtos.dart';
-import 'package:diorama/core/abs/abs_http.dart';
-import 'package:diorama/core/abs/token_controller.dart';
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/core/db/db_provider.dart';
-import 'package:diorama/core/diorama/diorama_api.dart';
-import 'package:diorama/core/storage/secure_store.dart';
-import 'package:diorama/features/pipeline/application/pipeline_service.dart';
-import 'package:diorama/features/pipeline/domain/chapter_plan.dart';
-import 'package:diorama/features/settings/application/settings_controller.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
-import 'package:diorama/features/transcription/domain/transcription_engine.dart';
+import 'package:audiobook_companion/core/abs/abs_api.dart';
+import 'package:audiobook_companion/core/abs/abs_dtos.dart';
+import 'package:audiobook_companion/core/abs/abs_http.dart';
+import 'package:audiobook_companion/core/abs/token_controller.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/core/db/db_provider.dart';
+import 'package:audiobook_companion/core/companion/companion_api.dart';
+import 'package:audiobook_companion/core/storage/secure_store.dart';
+import 'package:audiobook_companion/features/pipeline/application/pipeline_service.dart';
+import 'package:audiobook_companion/features/pipeline/domain/chapter_plan.dart';
+import 'package:audiobook_companion/features/settings/application/settings_controller.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/features/transcription/domain/transcription_engine.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,7 +167,7 @@ void main() {
       required String silent,
       required bool Function(List<Job>) until,
     }) async {
-      final docs = await Directory.systemTemp.createTemp('diorama_test');
+      final docs = await Directory.systemTemp.createTemp('companion_test');
       addTearDown(() => docs.delete(recursive: true));
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
@@ -199,7 +199,7 @@ void main() {
         secureStoreProvider.overrideWithValue(_KeylessStore()),
         appDatabaseProvider.overrideWithValue(db),
         absApiProvider.overrideWithValue(abs),
-        dioramaApiProvider.overrideWithValue(null),
+        companionApiProvider.overrideWithValue(null),
         transcriptionEngineProvider.overrideWithValue(engine),
       ]);
       addTearDown(() async {

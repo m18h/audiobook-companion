@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"diorama/server/internal/media"
+	"companion/server/internal/media"
 )
 
 // Segment is clip-relative (ms from the start of the transcribed clip).

@@ -1,4 +1,4 @@
-import 'package:diorama/features/pipeline/application/pipeline_service.dart';
+import 'package:audiobook_companion/features/pipeline/application/pipeline_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

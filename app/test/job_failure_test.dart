@@ -1,6 +1,6 @@
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/features/ai/gemini_api.dart';
-import 'package:diorama/features/pipeline/application/pipeline_service.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/features/ai/gemini_api.dart';
+import 'package:audiobook_companion/features/pipeline/application/pipeline_service.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

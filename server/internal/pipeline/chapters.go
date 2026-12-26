@@ -3,8 +3,8 @@ package pipeline
 import (
 	"fmt"
 
-	"diorama/server/internal/abs"
-	"diorama/server/internal/store"
+	"companion/server/internal/abs"
+	"companion/server/internal/store"
 )
 
 // edgeMs: chapter marks and file boundaries closer than this are the same

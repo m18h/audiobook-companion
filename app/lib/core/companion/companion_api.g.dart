@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'diorama_api.dart';
+part of 'companion_api.dart';
 
 // **************************************************************************
 // RiverpodGenerator
@@ -11,48 +11,48 @@ part of 'diorama_api.dart';
 /// Null when connected straight to ABS — books then process on this device.
 /// Shares [absDio] so both APIs refresh tokens through one single flight.
 
-@ProviderFor(dioramaApi)
-final dioramaApiProvider = DioramaApiProvider._();
+@ProviderFor(companionApi)
+final companionApiProvider = CompanionApiProvider._();
 
 /// Null when connected straight to ABS — books then process on this device.
 /// Shares [absDio] so both APIs refresh tokens through one single flight.
 
-final class DioramaApiProvider
-    extends $FunctionalProvider<DioramaApi?, DioramaApi?, DioramaApi?>
-    with $Provider<DioramaApi?> {
+final class CompanionApiProvider
+    extends $FunctionalProvider<CompanionApi?, CompanionApi?, CompanionApi?>
+    with $Provider<CompanionApi?> {
   /// Null when connected straight to ABS — books then process on this device.
   /// Shares [absDio] so both APIs refresh tokens through one single flight.
-  DioramaApiProvider._()
+  CompanionApiProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'dioramaApiProvider',
+        name: r'companionApiProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$dioramaApiHash();
+  String debugGetCreateSourceHash() => _$companionApiHash();
 
   @$internal
   @override
-  $ProviderElement<DioramaApi?> $createElement($ProviderPointer pointer) =>
+  $ProviderElement<CompanionApi?> $createElement($ProviderPointer pointer) =>
       $ProviderElement(pointer);
 
   @override
-  DioramaApi? create(Ref ref) {
-    return dioramaApi(ref);
+  CompanionApi? create(Ref ref) {
+    return companionApi(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(DioramaApi? value) {
+  Override overrideWithValue(CompanionApi? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<DioramaApi?>(value),
+      providerOverride: $SyncValueProvider<CompanionApi?>(value),
     );
   }
 }
 
-String _$dioramaApiHash() => r'ce5b7d27648a1812baee149a1005716ef2fa56a9';
+String _$companionApiHash() => r'95cb2fb9d386f945f8e09d5a179b8d6682b189c6';

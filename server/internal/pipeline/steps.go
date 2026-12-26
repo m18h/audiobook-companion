@@ -7,11 +7,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"diorama/server/internal/extract"
-	"diorama/server/internal/images"
-	"diorama/server/internal/media"
-	"diorama/server/internal/store"
-	"diorama/server/internal/transcribe"
+	"companion/server/internal/extract"
+	"companion/server/internal/images"
+	"companion/server/internal/media"
+	"companion/server/internal/store"
+	"companion/server/internal/transcribe"
 )
 
 // maxSilentMs: a chapter up to this long may have no speech at all (music,

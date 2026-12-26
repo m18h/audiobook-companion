@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/features/player/application/play_sync.dart';
-import 'package:diorama/features/player/application/playback_providers.dart';
-import 'package:diorama/features/player/application/progress_controller.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/features/player/application/play_sync.dart';
+import 'package:audiobook_companion/features/player/application/playback_providers.dart';
+import 'package:audiobook_companion/features/player/application/progress_controller.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

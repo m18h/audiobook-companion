@@ -1,4 +1,4 @@
-# Diorama server + whisper.cpp sidecar, in front of an EXISTING Audiobookshelf.
+# Companion server + whisper.cpp sidecar, in front of an EXISTING Audiobookshelf.
 # The app connects to port 8484 only; it reaches ABS through this server.
 #
 #   cp compose.example.yaml compose.yaml
@@ -8,8 +8,10 @@
 #   docker compose run --rm whisper "./models/download-ggml-model.sh large-v3-turbo /models"
 #   docker compose up -d
 #
-# The secret files must be readable by uid 10001 (the diorama user):
+# The secret files must be readable by uid 10001 (the companion user):
 #   chmod 644 secrets/*   (or chown 10001 secrets/*)
+
+name: audiobook-companion
 
 services:
   whisper:
@@ -32,24 +34,24 @@ services:
     #           count: 1
     #           capabilities: [gpu]
 
-  diorama:
+  companion:
     build: .
-    image: diorama-server:latest
+    image: companion-server:latest
     environment:
       # How THIS container reaches ABS (service name if they share a
       # network, otherwise the public URL).
-      DIORAMA_ABS_URL: http://audiobookshelf:80
-      DIORAMA_ABS_API_KEY_FILE: /run/secrets/abs_api_key
-      DIORAMA_GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
-      DIORAMA_TRANSCRIBER: whisper
-      DIORAMA_WHISPER_URL: http://whisper:8080
-      # DIORAMA_IMAGES: "false"        # text companions only (no paid art)
-      # DIORAMA_IMAGE_DRY_RUN: "true"  # log image prompts, skip generation
+      COMPANION_ABS_URL: http://audiobookshelf:80
+      COMPANION_ABS_API_KEY_FILE: /run/secrets/abs_api_key
+      COMPANION_GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
+      COMPANION_TRANSCRIBER: whisper
+      COMPANION_WHISPER_URL: http://whisper:8080
+      # COMPANION_IMAGES: "false"        # text companions only (no paid art)
+      # COMPANION_IMAGE_DRY_RUN: "true"  # log image prompts, skip generation
     secrets:
       - abs_api_key
       - gemini_api_key
     volumes:
-      - diorama-data:/data
+      - companion-data:/data
     ports:
       - "8484:8484"
     depends_on:
@@ -65,7 +67,7 @@ secrets:
     file: ./secrets/gemini_api_key
 
 volumes:
-  diorama-data:
+  companion-data:
   whisper-models:
 
 # networks:

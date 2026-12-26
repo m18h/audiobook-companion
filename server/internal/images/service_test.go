@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"diorama/server/internal/abs"
-	"diorama/server/internal/gemini"
-	"diorama/server/internal/store"
+	"companion/server/internal/abs"
+	"companion/server/internal/gemini"
+	"companion/server/internal/store"
 )
 
 type fakeABS struct {

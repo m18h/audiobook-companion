@@ -43,7 +43,7 @@ class QueueScreen extends ConsumerWidget {
             // Where processing runs + how transcription is accelerated.
             Row(children: [
               _ContextChip(
-                  label: onServer ? 'On your Diorama server' : 'On this device'),
+                  label: onServer ? 'On your Companion server' : 'On this device'),
               const SizedBox(width: 8),
               const _GpuChip(),
             ]),
@@ -107,7 +107,7 @@ class _RealQueueBody extends ConsumerWidget {
             child: Text(
               onServer
                   ? 'Characters & places are waiting for a Gemini API key — '
-                      'set DIORAMA_GEMINI_API_KEY on your Diorama server.'
+                      'set COMPANION_GEMINI_API_KEY on your Companion server.'
                   : 'Characters & places are waiting for your Gemini API '
                       'key — add it in Settings.',
               style: neo.body(12, height: 1.4),

@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:diorama/features/transcription/data/chunked_transcriber.dart';
-import 'package:diorama/features/transcription/data/gemini_transcription_engine.dart';
-import 'package:diorama/features/transcription/domain/transcription_engine.dart';
+import 'package:audiobook_companion/features/transcription/data/chunked_transcriber.dart';
+import 'package:audiobook_companion/features/transcription/data/gemini_transcription_engine.dart';
+import 'package:audiobook_companion/features/transcription/domain/transcription_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

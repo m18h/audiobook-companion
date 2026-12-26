@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="app/assets/brand/logo_dark.png">
-  <img src="app/assets/brand/logo_light.png" alt="Diorama" width="420">
+  <img src="app/assets/brand/logo_light.png" alt="Audiobook Companion" width="420">
 </picture>
 
-# Diorama — for Audiobookshelf
+# Audiobook Companion — for Audiobookshelf
 
 **See the story you're hearing.**
 
-Diorama is a Flutter companion app for [Audiobookshelf](https://www.audiobookshelf.org/),
+Audiobook Companion is a Flutter app for [Audiobookshelf](https://www.audiobookshelf.org/),
 the self-hosted audiobook server. It is two things at once:
 
 1. **A capable audiobook player** — sign in with your ABS account, browse your
@@ -18,13 +18,13 @@ the self-hosted audiobook server. It is two things at once:
    places, chapter summaries, and illustrations styled after the book's own
    cover art.
 
-The app connects to a **self-hosted Diorama server** (Go, `server/`) that sits
+The app connects to a **self-hosted Companion server** (Go, `server/`) that sits
 in front of Audiobookshelf. It passes sign-in, library and audio through to ABS,
 transcribes with whisper.cpp (GPU sidecar) or Gemini, calls Gemini with the
 server's key, and the app syncs the results. It is the only address the app
 needs, so while it is down the app can't sign in, browse or download.
 
-No Diorama server? Connect the app straight to Audiobookshelf and books are
+No Companion server? Connect the app straight to Audiobookshelf and books are
 processed on the phone itself.
 
 | Folder | What |
@@ -53,7 +53,7 @@ in real time as you listen, with toasts (✦ *New character: Wren Halloway*).
 
 | | |
 |---|---|
-| **Connect** | Diorama (or ABS) server URL + ABS credentials — real login, insecure-http opt-in |
+| **Connect** | Companion (or ABS) server URL + ABS credentials — real login, insecure-http opt-in |
 | **Onboarding** | Art style; plus speech model and Gemini key when connected straight to ABS |
 | **Library** | Covers, series grouping, search/filters, per-book pipeline badges, Continue hero |
 | **Book detail** | Waveform spoiler scrubber + Characters / Chapters / Places tabs with sealed cards |
@@ -91,10 +91,10 @@ Go ≥ 1.27 for the server. All `make` targets run from the repo root.
 ```bash
 make setup      # pub get + code generation (app/)
 make run        # run on the default device
-make server-run # run the Go server (DIORAMA_* env; see server/README.md)
+make server-run # run the Go server (COMPANION_* env; see server/README.md)
 ```
 
-On the app's connect screen, enter the Diorama server's address (default port
+On the app's connect screen, enter the Companion server's address (default port
 8484) and your Audiobookshelf username and password. To switch servers, sign out
 in Settings and connect again.
 
@@ -129,7 +129,7 @@ Whisper runs GPU-accelerated where the hardware allows it:
 - **iOS — Metal**: vendored `app/ios/WhisperMetal` pod (whisper.cpp v1.9.2
   xcframework behind a tiny `wm_*` C shim).
 - **Android — Vulkan**: vendored `app/android/app/src/main/jniLibs/arm64-v8a/
-  libdiorama_whisper.so` — whisper.cpp v1.9.2 with the CPU + Vulkan backends
+  libcompanion_whisper.so` — whisper.cpp v1.9.2 with the CPU + Vulkan backends
   statically linked behind the same shim. Rebuild with `make android-whisper`
   (needs `brew install shaderc spirv-headers`, the Android NDK r28+, and
   `third_party/{whisper.cpp,Vulkan-Headers}` checkouts — see

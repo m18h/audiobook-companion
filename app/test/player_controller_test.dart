@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:diorama/app/toast.dart';
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/features/player/application/play_sync.dart';
-import 'package:diorama/features/player/application/playback_providers.dart';
-import 'package:diorama/features/player/application/player_controller.dart';
-import 'package:diorama/features/player/application/progress_controller.dart';
-import 'package:diorama/features/player/domain/playback_engine.dart';
-import 'package:diorama/features/player/domain/player_state.dart';
-import 'package:diorama/features/settings/application/settings_controller.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/app/toast.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/features/player/application/play_sync.dart';
+import 'package:audiobook_companion/features/player/application/playback_providers.dart';
+import 'package:audiobook_companion/features/player/application/player_controller.dart';
+import 'package:audiobook_companion/features/player/application/progress_controller.dart';
+import 'package:audiobook_companion/features/player/domain/playback_engine.dart';
+import 'package:audiobook_companion/features/player/domain/player_state.dart';
+import 'package:audiobook_companion/features/settings/application/settings_controller.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;

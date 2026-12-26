@@ -11,8 +11,8 @@ import (
 
 // absRoutes are the Audiobookshelf routes served through this server: login,
 // token refresh and the whole REST API (library, covers, audio files,
-// progress). The ABS web UI and its websocket are not exposed. Diorama's own
-// routes live under /diorama/ so they can never shadow an ABS route.
+// progress). The ABS web UI and its websocket are not exposed. This server's own
+// routes live under /companion/ so they can never shadow an ABS route.
 var absRoutes = []string{"/login", "/logout", "/auth/", "/status", "/api/"}
 
 // newABSProxy forwards requests verbatim to ABS with the CALLER's

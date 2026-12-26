@@ -1,5 +1,5 @@
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/features/pipeline/domain/chapter_plan.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/features/pipeline/domain/chapter_plan.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 

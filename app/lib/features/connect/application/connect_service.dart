@@ -7,7 +7,7 @@ import '../../../core/abs/abs_dtos.dart';
 import '../../../core/abs/abs_http.dart';
 import '../../../core/abs/token_controller.dart';
 import '../../../core/db/db_provider.dart';
-import '../../../core/diorama/diorama_api.dart';
+import '../../../core/companion/companion_api.dart';
 import '../../../core/utils/mock_flags.dart';
 import '../../library/application/library_providers.dart';
 import '../../player/application/play_sync.dart';
@@ -23,7 +23,7 @@ class ConnectService {
 
   final Ref _ref;
 
-  /// [rawUrl] is normally a Diorama server, which proxies ABS; an ABS
+  /// [rawUrl] is normally a Companion server, which proxies ABS; an ABS
   /// address works too (books then process on this device).
   ///
   /// Full real login: /login → tokens to secure storage → pick the first
@@ -35,7 +35,7 @@ class ConnectService {
     required String password,
   }) async {
     final baseUrl = normalizeServerUrl(rawUrl);
-    final viaDiorama = await DioramaApi.detect(plainDio(), baseUrl);
+    final viaCompanion = await CompanionApi.detect(plainDio(), baseUrl);
     final login = await AbsApi.login(
       plainDio(),
       baseUrl: baseUrl,
@@ -60,13 +60,13 @@ class ConnectService {
             ?.id ??
         bookLibraries.firstOrNull?.id;
 
-    if (!viaDiorama) {
+    if (!viaCompanion) {
       await _ref.read(appDatabaseProvider).forgetActiveServerBooks();
     }
     // Settings first: progress is kept per account.
     _ref.read(settingsControllerProvider.notifier).connect(
           serverUrl: baseUrl,
-          viaDiorama: viaDiorama,
+          viaCompanion: viaCompanion,
           username: login.username.isNotEmpty ? login.username : username,
           userId: login.userId,
           libraryId: libraryId,

@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"diorama/server/internal/abs"
+	"companion/server/internal/abs"
 )
 
 const ttl = 5 * time.Minute

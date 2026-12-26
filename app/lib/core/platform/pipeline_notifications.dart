@@ -17,7 +17,7 @@ class PipelineNotifications {
   static final FlutterLocalNotificationsPlugin _local =
       FlutterLocalNotificationsPlugin();
 
-  static const _service = MethodChannel('diorama/processing_service');
+  static const _service = MethodChannel('companion/processing_service');
 
   static bool get _isAndroid => !kIsWeb && Platform.isAndroid;
   static bool get _isIos => !kIsWeb && Platform.isIOS;
@@ -134,7 +134,7 @@ class PipelineNotifications {
         body: body,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'diorama_events',
+            'companion_events',
             'Processing events',
             channelDescription: 'A book finished or failed processing',
             importance: Importance.high,

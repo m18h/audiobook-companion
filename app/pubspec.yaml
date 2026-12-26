@@ -1,6 +1,6 @@
-name: diorama
+name: audiobook_companion
 description: >-
-  Diorama — an Audiobookshelf companion: an audiobook player that transcribes books
+  Audiobook Companion — an Audiobookshelf player that transcribes books
   on-device and generates spoiler-gated characters, places, and illustrated
   chapters styled after the book's cover art.
 publish_to: 'none'

@@ -35,7 +35,7 @@ SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   flutter_secure_storage: 1ed9476fba7e7a782b22888f956cce43e2c62f13
   whisper_ggml: e49d353bd4736293ca18f7a1e90accec56d9b57d
-  WhisperMetal: a92d5d138c294a6b51c974a0f44e6340e43521e7
+  WhisperMetal: 264b5532f91fe54ca1d9106a9dd516553d78e902
 
 PODFILE CHECKSUM: 934501c66c335d3cf2abf7ae9aa4b605aabc0a8b
 

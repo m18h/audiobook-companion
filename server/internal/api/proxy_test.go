@@ -109,12 +109,12 @@ func TestOnlyABSRoutesReachABS(t *testing.T) {
 	front, _ := frontDoor(t, func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("leaked to ABS: %s", r.URL.Path)
 	})
-	for _, p := range []string{"/", "/audiobookshelf/", "/socket.io/", "/diorama/nope"} {
+	for _, p := range []string{"/", "/audiobookshelf/", "/socket.io/", "/companion/nope"} {
 		if res, _ := do(t, "GET", front.URL+p, "", nil); res.StatusCode != 404 {
 			t.Errorf("%s: %d", p, res.StatusCode)
 		}
 	}
-	if res, body := do(t, "GET", front.URL+"/healthz", "", nil); res.StatusCode != 200 || !strings.Contains(body, `"app":"diorama"`) {
+	if res, body := do(t, "GET", front.URL+"/healthz", "", nil); res.StatusCode != 200 || !strings.Contains(body, `"app":"audiobook-companion"`) {
 		t.Fatalf("healthz: %d %s", res.StatusCode, body)
 	}
 }

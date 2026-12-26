@@ -37,47 +37,47 @@ func (c Config) GeminiConfigured() bool { return c.GeminiAPIKey != "" }
 func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Config, error) {
 	var errs []error
 	c := Config{
-		Listen:      orDefault(getenv("DIORAMA_LISTEN"), ":8484"),
-		DataDir:     orDefault(getenv("DIORAMA_DATA_DIR"), "./data"),
-		Transcriber: orDefault(strings.ToLower(strings.TrimSpace(getenv("DIORAMA_TRANSCRIBER"))), TranscriberWhisper),
-		WhisperURL:  strings.TrimRight(strings.TrimSpace(getenv("DIORAMA_WHISPER_URL")), "/"),
+		Listen:      orDefault(getenv("COMPANION_LISTEN"), ":8484"),
+		DataDir:     orDefault(getenv("COMPANION_DATA_DIR"), "./data"),
+		Transcriber: orDefault(strings.ToLower(strings.TrimSpace(getenv("COMPANION_TRANSCRIBER"))), TranscriberWhisper),
+		WhisperURL:  strings.TrimRight(strings.TrimSpace(getenv("COMPANION_WHISPER_URL")), "/"),
 	}
 
-	absURL, err := NormalizeURL(getenv("DIORAMA_ABS_URL"))
+	absURL, err := NormalizeURL(getenv("COMPANION_ABS_URL"))
 	if err != nil {
-		errs = append(errs, fmt.Errorf("DIORAMA_ABS_URL: %w", err))
+		errs = append(errs, fmt.Errorf("COMPANION_ABS_URL: %w", err))
 	}
 	c.ABSURL = absURL
 
-	if c.ABSAPIKey, err = secret("DIORAMA_ABS_API_KEY", getenv, readFile); err != nil {
+	if c.ABSAPIKey, err = secret("COMPANION_ABS_API_KEY", getenv, readFile); err != nil {
 		errs = append(errs, err)
 	} else if c.ABSAPIKey == "" {
-		errs = append(errs, errors.New("DIORAMA_ABS_API_KEY (or DIORAMA_ABS_API_KEY_FILE) is required"))
+		errs = append(errs, errors.New("COMPANION_ABS_API_KEY (or COMPANION_ABS_API_KEY_FILE) is required"))
 	}
-	if c.GeminiAPIKey, err = secret("DIORAMA_GEMINI_API_KEY", getenv, readFile); err != nil {
+	if c.GeminiAPIKey, err = secret("COMPANION_GEMINI_API_KEY", getenv, readFile); err != nil {
 		errs = append(errs, err)
 	}
 
-	if c.ImageDryRun, err = boolEnv(getenv, "DIORAMA_IMAGE_DRY_RUN", false); err != nil {
+	if c.ImageDryRun, err = boolEnv(getenv, "COMPANION_IMAGE_DRY_RUN", false); err != nil {
 		errs = append(errs, err)
 	}
-	if c.Images, err = boolEnv(getenv, "DIORAMA_IMAGES", true); err != nil {
+	if c.Images, err = boolEnv(getenv, "COMPANION_IMAGES", true); err != nil {
 		errs = append(errs, err)
 	}
 
 	switch c.Transcriber {
 	case TranscriberWhisper:
 		if c.WhisperURL == "" {
-			errs = append(errs, errors.New("DIORAMA_WHISPER_URL is required when DIORAMA_TRANSCRIBER=whisper"))
+			errs = append(errs, errors.New("COMPANION_WHISPER_URL is required when COMPANION_TRANSCRIBER=whisper"))
 		} else if _, err := NormalizeURL(c.WhisperURL); err != nil {
-			errs = append(errs, fmt.Errorf("DIORAMA_WHISPER_URL: %w", err))
+			errs = append(errs, fmt.Errorf("COMPANION_WHISPER_URL: %w", err))
 		}
 	case TranscriberGemini:
 		if c.GeminiAPIKey == "" {
-			errs = append(errs, errors.New("DIORAMA_TRANSCRIBER=gemini requires DIORAMA_GEMINI_API_KEY"))
+			errs = append(errs, errors.New("COMPANION_TRANSCRIBER=gemini requires COMPANION_GEMINI_API_KEY"))
 		}
 	default:
-		errs = append(errs, fmt.Errorf("DIORAMA_TRANSCRIBER must be %q or %q", TranscriberWhisper, TranscriberGemini))
+		errs = append(errs, fmt.Errorf("COMPANION_TRANSCRIBER must be %q or %q", TranscriberWhisper, TranscriberGemini))
 	}
 	return c, errors.Join(errs...)
 }

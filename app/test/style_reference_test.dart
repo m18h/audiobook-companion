@@ -1,4 +1,4 @@
-import 'package:diorama/features/ai/style_reference.dart';
+import 'package:audiobook_companion/features/ai/style_reference.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

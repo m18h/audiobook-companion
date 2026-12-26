@@ -1,17 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:diorama/core/abs/abs_api.dart';
-import 'package:diorama/core/abs/abs_http.dart';
-import 'package:diorama/core/abs/token_controller.dart';
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/core/db/db_provider.dart';
-import 'package:diorama/core/diorama/diorama_api.dart';
-import 'package:diorama/core/storage/secure_store.dart';
-import 'package:diorama/features/connect/application/connect_service.dart';
-import 'package:diorama/features/player/application/playback_providers.dart';
-import 'package:diorama/features/settings/application/settings_controller.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/core/abs/abs_api.dart';
+import 'package:audiobook_companion/core/abs/abs_http.dart';
+import 'package:audiobook_companion/core/abs/token_controller.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/core/db/db_provider.dart';
+import 'package:audiobook_companion/core/companion/companion_api.dart';
+import 'package:audiobook_companion/core/storage/secure_store.dart';
+import 'package:audiobook_companion/features/connect/application/connect_service.dart';
+import 'package:audiobook_companion/features/player/application/playback_providers.dart';
+import 'package:audiobook_companion/features/settings/application/settings_controller.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,9 +96,9 @@ void main() {
       );
 
   group('connect', () {
-    test('a Diorama address is the only server the app needs', () async {
+    test('a Companion address is the only server the app needs', () async {
       final (url, seen) = await _serve({
-        'GET /healthz': (_) => (200, {'app': 'diorama', 'ok': true}),
+        'GET /healthz': (_) => (200, {'app': 'audiobook-companion', 'ok': true}),
         'POST /login': login,
         'GET /api/libraries': libraries,
       });
@@ -108,8 +108,8 @@ void main() {
           .connect(rawUrl: url, username: 'michael', password: 'pw');
 
       final s = c.read(settingsControllerProvider);
-      expect((s.connected, s.serverUrl, s.viaDiorama), (true, url, true));
-      expect(c.read(dioramaApiProvider)!.baseUrl, url);
+      expect((s.connected, s.serverUrl, s.viaCompanion), (true, url, true));
+      expect(c.read(companionApiProvider)!.baseUrl, url);
       expect(seen, containsAll(['POST /login', 'GET /api/libraries']));
     });
 
@@ -124,15 +124,15 @@ void main() {
           .read(connectServiceProvider)
           .connect(rawUrl: url, username: 'michael', password: 'pw');
 
-      expect(c.read(settingsControllerProvider).viaDiorama, isFalse);
-      expect(c.read(dioramaApiProvider), isNull);
+      expect(c.read(settingsControllerProvider).viaCompanion, isFalse);
+      expect(c.read(companionApiProvider), isNull);
     });
 
     test('an outage is not mistaken for an Audiobookshelf server', () async {
       final (url, _) =
           await _serve({'GET /healthz': (_) => (502, <String, Object>{})});
       await expectLater(
-          DioramaApi.detect(plainDio(), url),
+          CompanionApi.detect(plainDio(), url),
           throwsA(isA<AbsApiException>()
               .having((e) => e.kind, 'kind', AbsFailureKind.server)));
     });
@@ -141,7 +141,7 @@ void main() {
   group('expired access token', () {
     Future<(ProviderContainer, List<String>)> signedIn(_Reply refresh) async {
       final (url, seen) = await _serve({
-        for (final p in ['GET /api/libraries', 'GET /diorama/status'])
+        for (final p in ['GET /api/libraries', 'GET /companion/status'])
           p: (req) => req.headers.value('authorization') == 'Bearer new'
               ? p.endsWith('status')
                   ? (
@@ -160,13 +160,13 @@ void main() {
       });
       final c = await _container(
         settings: AppSettings(
-            serverUrl: url, viaDiorama: true, connected: true),
+            serverUrl: url, viaCompanion: true, connected: true),
         tokens: const AuthTokens(access: 'old', refresh: 'rt'),
       );
       return (c, seen);
     }
 
-    test('ABS and Diorama calls share one refresh', () async {
+    test('ABS and Companion calls share one refresh', () async {
       final (c, seen) = await signedIn((
         200,
         {
@@ -175,7 +175,7 @@ void main() {
       ));
       await Future.wait([
         c.read(absApiProvider).libraries(),
-        c.read(dioramaApiProvider)!.status(),
+        c.read(companionApiProvider)!.status(),
       ]);
       expect(seen.where((r) => r == 'POST /auth/refresh'), hasLength(1));
       expect(c.read(tokenControllerProvider)!.refresh, 'rt2');

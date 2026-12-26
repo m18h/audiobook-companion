@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"diorama/server/internal/abs"
-	"diorama/server/internal/images"
-	"diorama/server/internal/store"
+	"companion/server/internal/abs"
+	"companion/server/internal/images"
+	"companion/server/internal/store"
 )
 
 // Steps executes one job of each type (RealSteps in production; fakes in
@@ -157,7 +157,7 @@ func (s *Service) Pump() {
 	}
 }
 
-// --- state for /diorama/status ---------------------------------------------------
+// --- state for /companion/status ---------------------------------------------------
 
 func (s *Service) Paused() bool {
 	s.mu.Lock()

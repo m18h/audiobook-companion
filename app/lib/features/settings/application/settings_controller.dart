@@ -45,7 +45,7 @@ class SettingsController extends _$SettingsController {
 
   void connect({
     required String serverUrl,
-    required bool viaDiorama,
+    required bool viaCompanion,
     required String username,
     String? userId,
     String? libraryId,
@@ -53,7 +53,7 @@ class SettingsController extends _$SettingsController {
   }) {
     _set(state.copyWith(
       serverUrl: serverUrl,
-      viaDiorama: viaDiorama,
+      viaCompanion: viaCompanion,
       username: username,
       userId: userId,
       libraryId: libraryId,

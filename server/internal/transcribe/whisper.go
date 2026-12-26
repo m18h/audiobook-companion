@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"diorama/server/internal/media"
+	"companion/server/internal/media"
 )
 
 // WhisperChunkSeconds: ~10-minute 16 kHz mono WAV chunks (~19 MB each) —

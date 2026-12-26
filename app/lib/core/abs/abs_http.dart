@@ -14,7 +14,7 @@ Dio plainDio() => Dio(BaseOptions(
       // Never log request/response bodies here — they can carry credentials.
     ));
 
-/// Authenticated dio for the connected server (a Diorama server fronting
+/// Authenticated dio for the connected server (a Companion server fronting
 /// ABS, or ABS itself): Bearer token on every request + single-flight
 /// refresh-on-401 with one retry.
 @Riverpod(keepAlive: true)
@@ -33,7 +33,7 @@ Dio absDio(Ref ref) {
 @Riverpod(keepAlive: true)
 AbsApi absApi(Ref ref) => AbsApi(ref.watch(absDioProvider));
 
-/// Attaches the ABS access token and refreshes it on 401. A Diorama server
+/// Attaches the ABS access token and refreshes it on 401. A Companion server
 /// answers 401 only when ABS rejected the token.
 class AbsAuthInterceptor extends Interceptor {
   AbsAuthInterceptor(this._ref);

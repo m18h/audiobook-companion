@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../neo_tokens.dart';
 
-/// The Diorama logo mark (from prototypes/Brand Card.html): an open book
+/// The logo mark (from prototypes/Brand Card.html): an open book
 /// under an arc, with accent side-pads. Drawn in a 100×100 viewbox.
-class DioramaMark extends StatelessWidget {
-  const DioramaMark({
+class BrandMark extends StatelessWidget {
+  const BrandMark({
     super.key,
     this.size = 34,
     this.stroke,
@@ -34,7 +34,7 @@ class DioramaMark extends StatelessWidget {
       width: size,
       height: size,
       child: CustomPaint(
-        painter: DioramaMarkPainter(
+        painter: BrandMarkPainter(
           stroke: stroke ?? neo.ink,
           pageFill: pageFill ?? neo.card,
           padFill: padFill ?? neo.accent,
@@ -45,8 +45,8 @@ class DioramaMark extends StatelessWidget {
   }
 }
 
-class DioramaMarkPainter extends CustomPainter {
-  DioramaMarkPainter({
+class BrandMarkPainter extends CustomPainter {
+  BrandMarkPainter({
     required this.stroke,
     required this.pageFill,
     required this.padFill,
@@ -113,16 +113,16 @@ class DioramaMarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(DioramaMarkPainter old) =>
+  bool shouldRepaint(BrandMarkPainter old) =>
       old.stroke != stroke ||
       old.pageFill != pageFill ||
       old.padFill != padFill ||
       old.strokeWidth != strokeWidth;
 }
 
-/// The "Di·o·rama" wordmark with the accent-colored "o".
-class DioramaWordmark extends StatelessWidget {
-  const DioramaWordmark({super.key, this.fontSize = 18, this.color});
+/// The wordmark: "Audiobook" on top of "Companion", with an accent-colored "o".
+class BrandWordmark extends StatelessWidget {
+  const BrandWordmark({super.key, this.fontSize = 18, this.color});
 
   final double fontSize;
   final Color? color;
@@ -134,11 +134,13 @@ class DioramaWordmark extends StatelessWidget {
         color: color ?? neo.ink);
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: 'Di', style: base),
+        TextSpan(text: 'Audiobook\nC', style: base),
         TextSpan(text: 'o', style: base.copyWith(color: neo.accentText)),
-        TextSpan(text: 'rama', style: base),
+        TextSpan(text: 'mpanion', style: base),
       ]),
       style: TextStyle(letterSpacing: fontSize * -0.02),
+      strutStyle: StrutStyle(
+          fontSize: fontSize, height: 1, forceStrutHeight: true),
     );
   }
 }

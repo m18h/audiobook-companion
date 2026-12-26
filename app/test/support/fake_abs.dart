@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:diorama/core/abs/token_controller.dart';
-import 'package:diorama/core/db/app_database.dart';
-import 'package:diorama/core/db/db_provider.dart';
-import 'package:diorama/core/storage/secure_store.dart';
-import 'package:diorama/features/player/application/playback_providers.dart';
-import 'package:diorama/features/settings/application/settings_controller.dart';
-import 'package:diorama/features/settings/domain/app_settings.dart';
+import 'package:audiobook_companion/core/abs/token_controller.dart';
+import 'package:audiobook_companion/core/db/app_database.dart';
+import 'package:audiobook_companion/core/db/db_provider.dart';
+import 'package:audiobook_companion/core/storage/secure_store.dart';
+import 'package:audiobook_companion/features/player/application/playback_providers.dart';
+import 'package:audiobook_companion/features/settings/application/settings_controller.dart';
+import 'package:audiobook_companion/features/settings/domain/app_settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;

@@ -1,4 +1,4 @@
-# Diorama — development tasks (Flutter app in app/, Go server in server/)
+# Audiobook Companion — development tasks (Flutter app in app/, Go server in server/)
 #
 # `make help` lists everything. DEVICE and START are overridable:
 #   make run DEVICE=<flutter device id>
@@ -62,7 +62,7 @@ emu: ## Launch the Android emulator with host-clipboard sharing (paste support)
 	echo "Emulator starting (clipboard sharing on) — waiting for boot…"; \
 	adb wait-for-device; echo "Ready."
 
-android-whisper: ## Rebuild libdiorama_whisper.so (whisper.cpp CPU+Vulkan, arm64-v8a)
+android-whisper: ## Rebuild libcompanion_whisper.so (whisper.cpp CPU+Vulkan, arm64-v8a)
 	$(APP)/tool/android_whisper/build.sh
 
 IPHONE_UDID := <device-id>
@@ -70,12 +70,12 @@ IPHONE_UDID := <device-id>
 phone: ## Build + install + launch on the iPhone (devicectl — avoids flaky wireless flutter run)
 	cd $(APP) && flutter build ios --profile
 	xcrun devicectl device install app --device $(IPHONE_UDID) $(APP)/build/ios/iphoneos/Runner.app
-	xcrun devicectl device process launch --terminate-existing --device $(IPHONE_UDID) dev.essandoh.diorama
+	xcrun devicectl device process launch --terminate-existing --device $(IPHONE_UDID) dev.essandoh.audiobookcompanion
 
 tablet: ## Build + install + launch on the Android tablet (first adb device)
 	cd $(APP) && flutter build apk --profile
 	adb install -r $(APP)/build/app/outputs/flutter-apk/app-profile.apk
-	adb shell am start -n dev.essandoh.diorama/.MainActivity
+	adb shell am start -n dev.essandoh.audiobookcompanion/.MainActivity
 
 brand: ## Regenerate app icons + splash screens from the brand mark
 	cd $(APP) && flutter test tool/generate_brand_assets.dart
@@ -109,7 +109,7 @@ server-test: ## Run the Go server tests
 server-vet: ## go vet the server
 	$(MAKE) -C server vet
 
-server-run: ## Run the server locally (configure via DIORAMA_* env vars)
+server-run: ## Run the server locally (configure via COMPANION_* env vars)
 	$(MAKE) -C server run
 
 server-docker: ## Build the server Docker image

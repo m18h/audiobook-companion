@@ -4,7 +4,7 @@
 // same wm_* surface, plus a use_gpu switch (Adreno drivers are flaky enough
 // that GPU is probe-gated from Dart) and a device probe.
 //
-// Everything is linked into a single libdiorama_whisper.so: whisper_ggml
+// Everything is linked into a single libcompanion_whisper.so: whisper_ggml
 // (the CPU fallback plugin) already ships its own whisper lib, so unique
 // naming avoids packaging collisions.
 #include "whisper.h"
