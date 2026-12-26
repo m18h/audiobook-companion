@@ -1,7 +1,7 @@
 # Companion server
 
 A small Go service that runs in front of your [Audiobookshelf](https://www.audiobookshelf.org/)
-(ABS) server. The Audiobook Companion app connects only to this server: sign-in, library, covers
+(ABS) server. The AB Companion app connects only to this server: sign-in, library, covers
 and audio are proxied to ABS, and it does the heavy lifting so phones don't
 have to:
 
@@ -140,6 +140,8 @@ docker compose up -d
   if they share a Docker network (see the commented `networks` block), or its
   public URL.
 - Data (DB, images, checkpoints) lives in the `companion-data` volume.
+- On a [Kanea](https://m18h.github.io/kanea/) node, `kanea.hcl` is the spec to
+  use instead of Compose.
 
 The image is multi-stage (`CGO_ENABLED=0` static binary on Alpine with ffmpeg),
 runs as a non-root user and exposes `8484`; `make docker` builds it.
