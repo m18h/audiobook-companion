@@ -12,7 +12,11 @@ the book's **cover art as a style reference**.
 
 Repo layout: `app/` (Flutter), `server/` (Go — the processing pipeline),
 `third_party/` (whisper.cpp + Vulkan-Headers, shared by the Android build and the
-server's whisper-server), `docs/`, `prototypes/`, `sample-books/`.
+server's whisper-server), `docs/`, `prototypes/`. Public at `github.com/m18h/audiobook-companion`: personal
+hosts, device IDs and keys go in the gitignored files only (`local.mk`,
+`server/compose.yaml`, `server/kanea.hcl`, `server/secrets/`). CI
+(`.github/workflows/ci.yml`) publishes `ghcr.io/m18h/audiobook-companion-server`
+from `main` and `v*` tags.
 
 **One server URL, two modes** (`AppSettings.serverUrl` + `viaCompanion`, detected from
 `GET /healthz` at connect):
@@ -224,7 +228,7 @@ that must keep hearing something are watched in `app.dart`.
 `flutter build ios --debug --no-codesign` as the compile check.
 
 E2E testing: `make emu` (clipboard sharing for pasting the Gemini key),
-disposable ABS in Docker + `sample-books/` LibriVox book (see README/PRD).
+disposable ABS in Docker + `make sample-book` (a LibriVox book).
 
 Dev conveniences (compile-time):
 - `--dart-define=MOCK_SIGNED_IN=true` — Salt Cartographer demo dataset, no server

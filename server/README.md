@@ -140,11 +140,12 @@ docker compose up -d
   if they share a Docker network (see the commented `networks` block), or its
   public URL.
 - Data (DB, images, checkpoints) lives in the `companion-data` volume.
-- On a [Kanea](https://m18h.github.io/kanea/) node, `kanea.hcl` is the spec to
-  use instead of Compose.
+- On a [Kanea](https://m18h.github.io/kanea/) node, start from
+  `kanea.example.hcl` instead of Compose.
 
-The image is multi-stage (`CGO_ENABLED=0` static binary on Alpine with ffmpeg),
-runs as a non-root user and exposes `8484`; `make docker` builds it.
+The image, `ghcr.io/m18h/audiobook-companion-server` (amd64 and arm64), runs as
+a non-root user and exposes `8484`. `latest` is the newest release and `main`
+the newest commit; `make docker` builds it locally.
 
 ## API
 

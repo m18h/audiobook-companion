@@ -1,5 +1,6 @@
 bin/
 data/
-# Local stack: personal ABS URL + secret files (compose.example.yaml is the template)
+# Personal deployment files (the *.example.* files are the templates)
 compose.yaml
+kanea.hcl
 secrets/

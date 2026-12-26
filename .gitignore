@@ -1,3 +1,7 @@
 .DS_Store
 # Root-level native builds (make server-whisper)
 /build/
+# Personal Make settings (IPHONE_UDID, …)
+local.mk
+# Test audiobook (make sample-book)
+/sample-books/

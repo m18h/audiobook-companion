@@ -35,8 +35,7 @@ services:
     #           capabilities: [gpu]
 
   companion:
-    build: .
-    image: companion-server:latest
+    image: ghcr.io/m18h/audiobook-companion-server:latest
     environment:
       # How THIS container reaches ABS (service name if they share a
       # network, otherwise the public URL).

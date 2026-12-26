@@ -6,12 +6,14 @@
 
 .DEFAULT_GOAL := help
 
+-include local.mk # personal settings, e.g. IPHONE_UDID := <xcrun devicectl list devices>
+
 APP    := app
 DEVICE ?=
 START  ?= /library
 DEVICE_FLAG = $(if $(DEVICE),-d $(DEVICE),)
 
-.PHONY: help setup gen watch run run-signed-in analyze test check sim clean emu brand fonts doctor android-whisper phone tablet \
+.PHONY: help setup gen watch run run-signed-in analyze test check sim clean emu brand fonts doctor android-whisper sample-book phone tablet \
 	server-build server-test server-vet server-run server-docker server-whisper check-all
 
 help: ## Show this help
@@ -65,9 +67,14 @@ emu: ## Launch the Android emulator with host-clipboard sharing (paste support)
 android-whisper: ## Rebuild libcompanion_whisper.so (whisper.cpp CPU+Vulkan, arm64-v8a)
 	$(APP)/tool/android_whisper/build.sh
 
-IPHONE_UDID := <device-id>
+sample-book: ## Download a public-domain LibriVox audiobook for a test server
+	mkdir -p sample-books/orlandoinamorato_2610_librivox
+	cd sample-books/orlandoinamorato_2610_librivox && for n in 01 02; do \
+		curl -fLO "https://archive.org/download/orlandoinamorato_2610_librivox/orlandoinamorato_$${n}_boiardo_64kb.mp3" || exit 1; \
+	done
 
-phone: ## Build + install + launch on the iPhone (devicectl — avoids flaky wireless flutter run)
+phone: ## Build + install + launch on the iPhone (IPHONE_UDID=<device id>, or set it in local.mk)
+	@test -n "$(IPHONE_UDID)" || { echo "Set IPHONE_UDID (see: xcrun devicectl list devices)"; exit 1; }
 	cd $(APP) && flutter build ios --profile
 	xcrun devicectl device install app --device $(IPHONE_UDID) $(APP)/build/ios/iphoneos/Runner.app
 	xcrun devicectl device process launch --terminate-existing --device $(IPHONE_UDID) dev.essandoh.audiobookcompanion

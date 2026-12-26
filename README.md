@@ -33,6 +33,7 @@ processed on the phone itself.
 | `server/` | The Go server — see [server/README.md](server/README.md) |
 | `third_party/` | whisper.cpp + Vulkan-Headers (Android build, server whisper-server) |
 | `docs/`, `prototypes/` | PRD and the HTML design prototypes |
+| `licenses/` | Licenses of the bundled fonts and whisper.cpp builds |
 
 The core mechanic is **"sealed until heard"**: everything the companion
 produces is spoiler-gated to your furthest listening position. Characters you
@@ -76,22 +77,29 @@ sidebar + docked player bar.
   placeholders, light/dark/system + 6 accent swatches.
 - **The spoiler invariant** `unlocked(t) = t ≤ furthest_position` is enforced in
   the repository layer with sealed types — widgets cannot receive sealed data.
-- **The playhead is the scheduler**: the (future, real) pipeline stays ~2
-  chapters ahead of your listening position instead of processing whole books
-  up front. The queue UI already reflects this design.
+- **The playhead is the scheduler**: the pipeline works ahead of your listening
+  position, and cheap text jobs finish before paid art.
 
 Full detail: [CLAUDE.md](CLAUDE.md) · [docs/PRD.md](docs/PRD.md) ·
 design source in [prototypes/](prototypes/).
 
 ## Getting started
 
-Requirements: Flutter ≥ 3.47 / Dart ≥ 3.13, Xcode (iOS) or an Android toolchain;
-Go ≥ 1.27 for the server. All `make` targets run from the repo root.
+**The server** ships as a Docker image. You need an Audiobookshelf server, an API
+key from it, and a Gemini API key. [server/README.md](server/README.md) has the
+settings and a Compose file with everything in place.
+
+**The app** isn't in the stores yet, so build it yourself. Requirements: Flutter
+≥ 3.47 / Dart ≥ 3.13, and Xcode (iOS) or an Android toolchain; Go ≥ 1.27 to work
+on the server. All `make` targets run from the repo root.
 
 ```bash
-make setup      # pub get + code generation (app/)
-make run        # run on the default device
-make server-run # run the Go server (COMPANION_* env; see server/README.md)
+git clone --recurse-submodules https://github.com/m18h/audiobook-companion.git
+cd audiobook-companion
+make setup       # pub get + code generation (app/)
+make run         # run on the default device
+make server-run  # run the Go server (COMPANION_* env; see server/README.md)
+make sample-book # a public-domain audiobook to test with
 ```
 
 On the app's connect screen, enter the Companion server's address (default port
@@ -113,9 +121,9 @@ Useful routes for `START`: `/library`, `/queue`, `/settings`, `/player`,
 ```bash
 make gen        # build_runner (after touching @riverpod / @freezed files)
 make watch      # build_runner in watch mode
-make check      # analyze + test the app (what CI will run)
+make check      # analyze + test the app (CI runs this too)
 make check-all  # ...plus go vet + go test for the server
-make sim        # signing-free iOS simulator compile check
+make sim        # signing-free iOS compile check
 make help       # everything else
 ```
 
@@ -144,13 +152,17 @@ exists), the device is permanently routed to the CPU engine instead.
 
 1. ~~Design system, adaptive shell, all screens on mock data~~ ✅
 2. ~~Real ABS client (login, library, covers) + real audio (just_audio / audio_service)~~ ✅
-3. Downloads, whisper.cpp transcription, Drift persistence, real job scheduler
-4. Gemini entity extraction with the rolling registry + spoiler-safe versioned bios
-5. Image generation (cover as style reference), quota ledger
-6. Pipeline hardening (foreground service, iOS process-during-playback), release polish
+3. ~~Downloads, whisper.cpp transcription, Drift persistence, real job scheduler~~ ✅
+4. ~~Gemini entity extraction with the rolling registry + spoiler-safe versioned bios~~ ✅
+5. ~~Image generation (cover as style reference)~~ ✅, quota ledger
+6. Pipeline hardening, App Store and Google Play release
 
 Later: PocketBase backend (subscriptions/payments tracking only), web.
 
 ## License
 
-Not yet licensed — all rights reserved for now.
+Copyright © 2026 Michael K. Essandoh. All rights reserved for now: the code is
+public to read, but no license to use or redistribute it has been granted yet.
+Bundled third-party work keeps its own license, see [licenses/](licenses/).
+
+Not affiliated with Audiobookshelf.
