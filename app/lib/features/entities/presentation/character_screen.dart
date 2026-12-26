@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/design_system/neo_tokens.dart';
 import '../../../core/design_system/widgets/fullscreen_art.dart';
-import '../../../core/design_system/widgets/halftone.dart';
 import '../../ai/image_prompts.dart';
 import '../../ai/presentation/companion_art.dart';
 import '../../../core/design_system/widgets/neo_widgets.dart';
@@ -149,41 +148,6 @@ class CharacterScreen extends ConsumerWidget {
                         style: neo.mono(10, color: neo.dash)),
                   ),
               ],
-            ),
-            const SizedBox(height: 26),
-            Text('OTHER LOOKS', style: neo.mono(10)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                for (var i = 0; i < 3; i++) ...[
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => showFullscreenArt(
-                        context,
-                        title: '${e.name} · look ${i + 1}',
-                        art: const HalftonePanel(
-                            darker: true, label: 'drawing…'),
-                        aspectRatio: 3 / 4,
-                      ),
-                      child: AspectRatio(
-                        aspectRatio: 3 / 4,
-                        child: HalftonePanel(
-                          darker: true,
-                          pitch: 8,
-                          label: 'drawing…',
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (i < 2) const SizedBox(width: 10),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Alternate portraits are drawn when your device is charging, or '
-              'on demand.',
-              style: neo.body(11, color: neo.muted),
             ),
           ],
         ),

@@ -78,7 +78,7 @@ Skippable: users can decline the companion setup and use the app as a player; on
 - 4:5 portrait (slight tilt, per design system), name, "`{role} · first heard Ch. n, HH:MM:SS`".
 - **Versioned description:** the bio shown is the newest version whose `as_of_chapter ≤` the last chapter heard to its end — it visibly evolves as the user listens (§6.6). Before that: "More about them unlocks when you finish Ch. n."
 - **Appears in:** chip list of unlocked chapters + a dashed "+ later, sealed" chip when more exist.
-- **Other looks:** 3 alternate portraits (3:4), generated lazily (§6.7) — "drawing…" placeholders until ready, with an on-demand generate affordance.
+- **Other looks** (not built yet, so the section is hidden): 3 alternate portraits (3:4), generated lazily (§6.7) — "drawing…" placeholders until ready, with an on-demand generate affordance.
 
 ### 3.6 Chapter page
 
