@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/abs/abs_api.dart';
 import '../../../core/design_system/neo_tokens.dart';
 import '../../../core/design_system/widgets/brand_mark.dart';
-import '../../../core/design_system/widgets/halftone.dart';
+import '../../../core/design_system/widgets/cover_collage.dart';
 import '../../../core/design_system/widgets/neo_widgets.dart';
 import '../application/connect_service.dart';
 
@@ -154,7 +154,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   const SizedBox(
                     height: 160,
                     width: double.infinity,
-                    child: HalftonePanel(tilt: -1, label: 'cover collage'),
+                    child: CoverCollage(),
                   ),
                   const SizedBox(height: 24),
                   Text('See the story you’re hearing.',
