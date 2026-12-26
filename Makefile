@@ -1,4 +1,4 @@
-# Audiobook Companion — development tasks (Flutter app in app/, Go server in server/)
+# AB Companion — development tasks (Flutter app in app/, Go server in server/)
 #
 # `make help` lists everything. DEVICE and START are overridable:
 #   make run DEVICE=<flutter device id>

@@ -1,7 +1,7 @@
 Pod::Spec.new do |s|
   s.name             = 'WhisperMetal'
   s.version          = '1.9.2'
-  s.summary          = 'whisper.cpp with Metal for Audiobook Companion (prebuilt xcframework + C shim).'
+  s.summary          = 'whisper.cpp with Metal for AB Companion (prebuilt xcframework + C shim).'
   s.description      = 'Vendored whisper.cpp v1.9.2 dynamic framework (Metal enabled) plus a small C shim exposed to Dart FFI.'
   s.homepage         = 'https://github.com/ggml-org/whisper.cpp'
   s.license          = { :type => 'MIT' }

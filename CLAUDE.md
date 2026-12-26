@@ -1,8 +1,8 @@
-# CLAUDE.md — Audiobook Companion
+# CLAUDE.md — AB Companion
 
 ## What this is
 
-**Audiobook Companion** (store ID `dev.essandoh.audiobookcompanion`, published by
+**AB Companion** (store ID `dev.essandoh.audiobookcompanion`, published by
 Essandoh.DEV; called Diorama until Dec 2026, a name the prototypes still use): a
 Flutter companion app (iOS/Android, phone + tablet) for a self-hosted
 Audiobookshelf server, plus a **self-hosted Go server** that sits in front of ABS. It

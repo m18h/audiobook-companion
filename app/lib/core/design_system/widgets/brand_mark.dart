@@ -120,7 +120,7 @@ class BrandMarkPainter extends CustomPainter {
       old.strokeWidth != strokeWidth;
 }
 
-/// The wordmark: "Audiobook" on top of "Companion", with an accent-colored "o".
+/// The "AB Companion" wordmark with an accent-colored "o".
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.fontSize = 18, this.color});
 
@@ -134,13 +134,11 @@ class BrandWordmark extends StatelessWidget {
         color: color ?? neo.ink);
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: 'Audiobook\nC', style: base),
+        TextSpan(text: 'AB C', style: base),
         TextSpan(text: 'o', style: base.copyWith(color: neo.accentText)),
         TextSpan(text: 'mpanion', style: base),
       ]),
       style: TextStyle(letterSpacing: fontSize * -0.02),
-      strutStyle: StrutStyle(
-          fontSize: fontSize, height: 1, forceStrutHeight: true),
     );
   }
 }

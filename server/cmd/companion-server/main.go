@@ -1,4 +1,4 @@
-// Command companion-server runs the Audiobook Companion processing pipeline next to an
+// Command companion-server runs the AB Companion processing pipeline next to an
 // Audiobookshelf server and serves companion data to the app.
 package main
 

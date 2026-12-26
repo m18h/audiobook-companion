@@ -38,7 +38,7 @@ class AudiobookCompanionApp extends ConsumerWidget {
         ref.watch(settingsControllerProvider.select((s) => s.accentName));
     final accent = NeoAccent.byName(accentName);
     return MaterialApp.router(
-      title: 'Audiobook Companion',
+      title: 'AB Companion',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(brightness: Brightness.light, accent: accent),
       darkTheme: buildTheme(brightness: Brightness.dark, accent: accent),

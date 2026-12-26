@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="app/assets/brand/logo_dark.png">
-  <img src="app/assets/brand/logo_light.png" alt="Audiobook Companion" width="420">
+  <img src="app/assets/brand/logo_light.png" alt="AB Companion" width="420">
 </picture>
 
-# Audiobook Companion — for Audiobookshelf
+# AB Companion — for Audiobookshelf
 
 **See the story you're hearing.**
 
-Audiobook Companion is a Flutter app for [Audiobookshelf](https://www.audiobookshelf.org/),
+AB Companion is a Flutter app for [Audiobookshelf](https://www.audiobookshelf.org/),
 the self-hosted audiobook server. It is two things at once:
 
 1. **A capable audiobook player** — sign in with your ABS account, browse your
