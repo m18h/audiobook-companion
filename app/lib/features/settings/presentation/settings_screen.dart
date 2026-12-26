@@ -10,8 +10,14 @@ import '../../connect/application/connect_service.dart';
 import '../../library/application/library_providers.dart';
 import '../../pipeline/application/pipeline_service.dart';
 import '../../pipeline/application/server_sync.dart';
+import '../../player/application/download_controller.dart';
+import '../../player/application/play_sync.dart';
 import '../application/settings_controller.dart';
 import '../domain/app_settings.dart';
+
+String _size(int bytes) => bytes >= 1 << 30
+    ? '${(bytes / (1 << 30)).toStringAsFixed(1)} GB'
+    : '${(bytes / (1 << 20)).round()} MB';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -24,6 +30,9 @@ class SettingsScreen extends ConsumerWidget {
     final bookCount = ref.watch(allBooksProvider).value?.length ?? 0;
     final serverDown = settings.viaDiorama &&
         ref.watch(serverSyncProvider.select((s) => s.reachable)) == false;
+    final unsynced = ref.watch(unsyncedListeningProvider).value ?? false;
+    final saved =
+        ref.watch(downloadedSizeProvider).value ?? (books: 0, bytes: 0);
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final pad = wide ? 32.0 : 16.0;
     // Switching cloud/local mid-run is only allowed while the queue is
@@ -72,6 +81,13 @@ class SettingsScreen extends ConsumerWidget {
                             'this device; to use a Diorama server, sign out '
                             'and connect to its address.',
                 style: neo.body(12, color: neo.muted)),
+            const SizedBox(height: 6),
+            Text(
+                unsynced
+                    ? 'Listening saved on this phone; it syncs when '
+                        'Audiobookshelf can be reached.'
+                    : 'Listening is synced with Audiobookshelf.',
+                style: neo.body(12, color: neo.muted)),
             if (settings.allowInsecureHttp) ...[
               const SizedBox(height: 6),
               Text('⚠ Unencrypted http connection',
@@ -107,13 +123,6 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: 'Transcription and drawing pause on battery.',
                 value: settings.processOnlyWhileCharging,
                 onChanged: controller.setProcessOnlyWhileCharging,
-              ),
-              const SizedBox(height: 14),
-              _ToggleRow(
-                title: 'Download on Wi-Fi only',
-                subtitle: 'Audio and models wait for Wi-Fi.',
-                value: settings.downloadOnWifiOnly,
-                onChanged: controller.setDownloadOnWifiOnly,
               ),
               const SizedBox(height: 14),
               _ToggleRow(
@@ -188,6 +197,13 @@ class SettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _ToggleRow(
+              title: 'Download on Wi-Fi only',
+              subtitle: 'Book downloads wait for Wi-Fi.',
+              value: settings.downloadOnWifiOnly,
+              onChanged: controller.setDownloadOnWifiOnly,
+            ),
+            const SizedBox(height: 16),
             Text('Skip amount', style: neo.display(14, weight: FontWeight.w500)),
             const SizedBox(height: 4),
             Text('How far the back and forward buttons jump.',
@@ -276,27 +292,15 @@ class SettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('3.2 GB', style: neo.display(22, weight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(
-                height: 14,
-                child: Row(
-                  children: [
-                    Expanded(
-                        flex: 22, child: Container(color: neo.ink)),
-                    Expanded(
-                        flex: 46, child: Container(color: neo.accent)),
-                    Expanded(
-                        flex: 32, child: Container(color: neo.tickoff)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text('■ Models 0.7 GB   ■ Art 1.5 GB   ■ Transcripts 1.0 GB',
-                style: neo.mono(9)),
+            Text(
+                saved.books == 0
+                    ? 'No books'
+                    : '${saved.books} ${saved.books == 1 ? 'book' : 'books'}'
+                        ' · ${_size(saved.bytes)}',
+                style: neo.display(22, weight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text('Downloaded for listening without a connection.',
+                style: neo.body(12, color: neo.muted)),
           ],
         ),
       ),

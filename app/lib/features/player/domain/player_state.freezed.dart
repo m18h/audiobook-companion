@@ -313,7 +313,8 @@ String toString() {
 /// @nodoc
 mixin _$PlayerState {
 
- String? get bookId; int get positionMs; bool get playing; double get speed; double get volume; bool get transcriptVisible; SleepTimer get sleepTimer;
+ String? get bookId; int get positionMs; bool get playing;/// Asked to play, but no sound yet: connecting or buffering.
+ bool get loading; double get speed; double get volume; bool get transcriptVisible; SleepTimer get sleepTimer;
 /// Create a copy of PlayerState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -325,20 +326,20 @@ $PlayerStateCopyWith<PlayerState> get copyWith => _$PlayerStateCopyWithImpl<Play
 @override
 bool operator ==(Object other) {
   final _this = this as PlayerState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlayerState&&(identical(other.bookId, _this.bookId) || other.bookId == _this.bookId)&&(identical(other.positionMs, _this.positionMs) || other.positionMs == _this.positionMs)&&(identical(other.playing, _this.playing) || other.playing == _this.playing)&&(identical(other.speed, _this.speed) || other.speed == _this.speed)&&(identical(other.volume, _this.volume) || other.volume == _this.volume)&&(identical(other.transcriptVisible, _this.transcriptVisible) || other.transcriptVisible == _this.transcriptVisible)&&(identical(other.sleepTimer, _this.sleepTimer) || other.sleepTimer == _this.sleepTimer));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlayerState&&(identical(other.bookId, _this.bookId) || other.bookId == _this.bookId)&&(identical(other.positionMs, _this.positionMs) || other.positionMs == _this.positionMs)&&(identical(other.playing, _this.playing) || other.playing == _this.playing)&&(identical(other.loading, _this.loading) || other.loading == _this.loading)&&(identical(other.speed, _this.speed) || other.speed == _this.speed)&&(identical(other.volume, _this.volume) || other.volume == _this.volume)&&(identical(other.transcriptVisible, _this.transcriptVisible) || other.transcriptVisible == _this.transcriptVisible)&&(identical(other.sleepTimer, _this.sleepTimer) || other.sleepTimer == _this.sleepTimer));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PlayerState;
-  return Object.hash(runtimeType,_this.bookId,_this.positionMs,_this.playing,_this.speed,_this.volume,_this.transcriptVisible,_this.sleepTimer);
+  return Object.hash(runtimeType,_this.bookId,_this.positionMs,_this.playing,_this.loading,_this.speed,_this.volume,_this.transcriptVisible,_this.sleepTimer);
 }
 
 @override
 String toString() {
   final _this = this as PlayerState;
-  return 'PlayerState(bookId: ${_this.bookId}, positionMs: ${_this.positionMs}, playing: ${_this.playing}, speed: ${_this.speed}, volume: ${_this.volume}, transcriptVisible: ${_this.transcriptVisible}, sleepTimer: ${_this.sleepTimer})';
+  return 'PlayerState(bookId: ${_this.bookId}, positionMs: ${_this.positionMs}, playing: ${_this.playing}, loading: ${_this.loading}, speed: ${_this.speed}, volume: ${_this.volume}, transcriptVisible: ${_this.transcriptVisible}, sleepTimer: ${_this.sleepTimer})';
 }
 
 
@@ -349,7 +350,7 @@ abstract mixin class $PlayerStateCopyWith<$Res>  {
   factory $PlayerStateCopyWith(PlayerState value, $Res Function(PlayerState) _then) = _$PlayerStateCopyWithImpl;
 @useResult
 $Res call({
- String? bookId, int positionMs, bool playing, double speed, double volume, bool transcriptVisible, SleepTimer sleepTimer
+ String? bookId, int positionMs, bool playing, bool loading, double speed, double volume, bool transcriptVisible, SleepTimer sleepTimer
 });
 
 
@@ -366,11 +367,12 @@ class _$PlayerStateCopyWithImpl<$Res>
 
 /// Create a copy of PlayerState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? bookId = freezed,Object? positionMs = null,Object? playing = null,Object? speed = null,Object? volume = null,Object? transcriptVisible = null,Object? sleepTimer = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? bookId = freezed,Object? positionMs = null,Object? playing = null,Object? loading = null,Object? speed = null,Object? volume = null,Object? transcriptVisible = null,Object? sleepTimer = null,}) {
   return _then(PlayerState(
 bookId: freezed == bookId ? _self.bookId : bookId // ignore: cast_nullable_to_non_nullable
 as String?,positionMs: null == positionMs ? _self.positionMs : positionMs // ignore: cast_nullable_to_non_nullable
 as int,playing: null == playing ? _self.playing : playing // ignore: cast_nullable_to_non_nullable
+as bool,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,speed: null == speed ? _self.speed : speed // ignore: cast_nullable_to_non_nullable
 as double,volume: null == volume ? _self.volume : volume // ignore: cast_nullable_to_non_nullable
 as double,transcriptVisible: null == transcriptVisible ? _self.transcriptVisible : transcriptVisible // ignore: cast_nullable_to_non_nullable
@@ -469,10 +471,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? bookId,  int positionMs,  bool playing,  double speed,  double volume,  bool transcriptVisible,  SleepTimer sleepTimer)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? bookId,  int positionMs,  bool playing,  bool loading,  double speed,  double volume,  bool transcriptVisible,  SleepTimer sleepTimer)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlayerState() when $default != null:
-return $default(_that.bookId,_that.positionMs,_that.playing,_that.speed,_that.volume,_that.transcriptVisible,_that.sleepTimer);case _:
+return $default(_that.bookId,_that.positionMs,_that.playing,_that.loading,_that.speed,_that.volume,_that.transcriptVisible,_that.sleepTimer);case _:
   return orElse();
 
 }
@@ -490,10 +492,10 @@ return $default(_that.bookId,_that.positionMs,_that.playing,_that.speed,_that.vo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? bookId,  int positionMs,  bool playing,  double speed,  double volume,  bool transcriptVisible,  SleepTimer sleepTimer)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? bookId,  int positionMs,  bool playing,  bool loading,  double speed,  double volume,  bool transcriptVisible,  SleepTimer sleepTimer)  $default,) {final _that = this;
 switch (_that) {
 case _PlayerState():
-return $default(_that.bookId,_that.positionMs,_that.playing,_that.speed,_that.volume,_that.transcriptVisible,_that.sleepTimer);case _:
+return $default(_that.bookId,_that.positionMs,_that.playing,_that.loading,_that.speed,_that.volume,_that.transcriptVisible,_that.sleepTimer);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -510,10 +512,10 @@ return $default(_that.bookId,_that.positionMs,_that.playing,_that.speed,_that.vo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? bookId,  int positionMs,  bool playing,  double speed,  double volume,  bool transcriptVisible,  SleepTimer sleepTimer)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? bookId,  int positionMs,  bool playing,  bool loading,  double speed,  double volume,  bool transcriptVisible,  SleepTimer sleepTimer)?  $default,) {final _that = this;
 switch (_that) {
 case _PlayerState() when $default != null:
-return $default(_that.bookId,_that.positionMs,_that.playing,_that.speed,_that.volume,_that.transcriptVisible,_that.sleepTimer);case _:
+return $default(_that.bookId,_that.positionMs,_that.playing,_that.loading,_that.speed,_that.volume,_that.transcriptVisible,_that.sleepTimer);case _:
   return null;
 
 }
@@ -525,12 +527,14 @@ return $default(_that.bookId,_that.positionMs,_that.playing,_that.speed,_that.vo
 
 
 class _PlayerState extends PlayerState {
-  const _PlayerState({this.bookId, this.positionMs = 0, this.playing = false, this.speed = 1.0, this.volume = 0.7, this.transcriptVisible = false, this.sleepTimer = const SleepTimer.off()}): super._();
+  const _PlayerState({this.bookId, this.positionMs = 0, this.playing = false, this.loading = false, this.speed = 1.0, this.volume = 1.0, this.transcriptVisible = false, this.sleepTimer = const SleepTimer.off()}): super._();
   
 
 @override final  String? bookId;
 @override@JsonKey() final  int positionMs;
 @override@JsonKey() final  bool playing;
+/// Asked to play, but no sound yet: connecting or buffering.
+@override@JsonKey() final  bool loading;
 @override@JsonKey() final  double speed;
 @override@JsonKey() final  double volume;
 @override@JsonKey() final  bool transcriptVisible;
@@ -546,18 +550,18 @@ _$PlayerStateCopyWith<_PlayerState> get copyWith => __$PlayerStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlayerState&&(identical(other.bookId, bookId) || other.bookId == bookId)&&(identical(other.positionMs, positionMs) || other.positionMs == positionMs)&&(identical(other.playing, playing) || other.playing == playing)&&(identical(other.speed, speed) || other.speed == speed)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.transcriptVisible, transcriptVisible) || other.transcriptVisible == transcriptVisible)&&(identical(other.sleepTimer, sleepTimer) || other.sleepTimer == sleepTimer));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlayerState&&(identical(other.bookId, bookId) || other.bookId == bookId)&&(identical(other.positionMs, positionMs) || other.positionMs == positionMs)&&(identical(other.playing, playing) || other.playing == playing)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.speed, speed) || other.speed == speed)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.transcriptVisible, transcriptVisible) || other.transcriptVisible == transcriptVisible)&&(identical(other.sleepTimer, sleepTimer) || other.sleepTimer == sleepTimer));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,bookId,positionMs,playing,speed,volume,transcriptVisible,sleepTimer);
+    return Object.hash(runtimeType,bookId,positionMs,playing,loading,speed,volume,transcriptVisible,sleepTimer);
 }
 
 @override
 String toString() {
-    return 'PlayerState(bookId: $bookId, positionMs: $positionMs, playing: $playing, speed: $speed, volume: $volume, transcriptVisible: $transcriptVisible, sleepTimer: $sleepTimer)';
+    return 'PlayerState(bookId: $bookId, positionMs: $positionMs, playing: $playing, loading: $loading, speed: $speed, volume: $volume, transcriptVisible: $transcriptVisible, sleepTimer: $sleepTimer)';
 }
 
 
@@ -568,7 +572,7 @@ abstract mixin class _$PlayerStateCopyWith<$Res> implements $PlayerStateCopyWith
   factory _$PlayerStateCopyWith(_PlayerState value, $Res Function(_PlayerState) _then) = __$PlayerStateCopyWithImpl;
 @override @useResult
 $Res call({
- String? bookId, int positionMs, bool playing, double speed, double volume, bool transcriptVisible, SleepTimer sleepTimer
+ String? bookId, int positionMs, bool playing, bool loading, double speed, double volume, bool transcriptVisible, SleepTimer sleepTimer
 });
 
 
@@ -585,11 +589,12 @@ class __$PlayerStateCopyWithImpl<$Res>
 
 /// Create a copy of PlayerState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? bookId = freezed,Object? positionMs = null,Object? playing = null,Object? speed = null,Object? volume = null,Object? transcriptVisible = null,Object? sleepTimer = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? bookId = freezed,Object? positionMs = null,Object? playing = null,Object? loading = null,Object? speed = null,Object? volume = null,Object? transcriptVisible = null,Object? sleepTimer = null,}) {
   return _then(_PlayerState(
 bookId: freezed == bookId ? _self.bookId : bookId // ignore: cast_nullable_to_non_nullable
 as String?,positionMs: null == positionMs ? _self.positionMs : positionMs // ignore: cast_nullable_to_non_nullable
 as int,playing: null == playing ? _self.playing : playing // ignore: cast_nullable_to_non_nullable
+as bool,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,speed: null == speed ? _self.speed : speed // ignore: cast_nullable_to_non_nullable
 as double,volume: null == volume ? _self.volume : volume // ignore: cast_nullable_to_non_nullable
 as double,transcriptVisible: null == transcriptVisible ? _self.transcriptVisible : transcriptVisible // ignore: cast_nullable_to_non_nullable

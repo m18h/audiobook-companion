@@ -10,6 +10,7 @@ import '../../../core/db/db_provider.dart';
 import '../../../core/utils/mock_flags.dart';
 import '../../library/application/library_providers.dart';
 import '../../library/domain/book.dart';
+import '../../player/application/progress_controller.dart';
 import '../../settings/application/settings_controller.dart';
 import '../../transcription/data/whisper_metal_engine.dart';
 import '../../transcription/data/whisper_vulkan_engine.dart';
@@ -253,9 +254,8 @@ class ExcerptLine {
 }
 
 @riverpod
-Future<List<ExcerptLine>> chapterExcerpt(
+Future<List<ExcerptLine>> _excerptLines(
     Ref ref, String bookId, int chapterIdx) async {
-  if (mockSignedIn) return const [];
   final segments = await ref
       .watch(appDatabaseProvider)
       .segmentsOfChapter(bookId, chapterIdx);
@@ -271,4 +271,17 @@ Future<List<ExcerptLine>> chapterExcerpt(
         .map((s) => ExcerptLine(s.startMs, s.content)));
   }
   return picks;
+}
+
+/// The lines of [_excerptLines] that were heard already.
+@riverpod
+List<ExcerptLine> chapterExcerpt(Ref ref, String bookId, int chapterIdx) {
+  if (mockSignedIn) return const [];
+  final lines =
+      ref.watch(_excerptLinesProvider(bookId, chapterIdx)).value ?? const [];
+  final gated =
+      ref.watch(settingsControllerProvider.select((s) => s.spoilerProtection));
+  final heard = ref.watch(bookProgressProvider(bookId).select(
+      (p) => lines.where((l) => !gated || l.startMs <= p.furthestMs).length));
+  return lines.sublist(0, heard);
 }

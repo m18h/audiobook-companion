@@ -68,8 +68,7 @@ class ChapterScreen extends ConsumerWidget {
                 .excerpt(bookId, chapterIdx))
               ExcerptLine(s.startMs, s.text)
           ]
-        : ref.watch(chapterExcerptProvider(bookId, chapterIdx)).value ??
-            const <ExcerptLine>[];
+        : ref.watch(chapterExcerptProvider(bookId, chapterIdx));
     final hasArt = ref.watch(bookArtPathsProvider(bookId)).value?.containsKey(
             '${ImageKind.chapterArt.name}/ch$chapterIdx/0') ??
         false;
@@ -125,18 +124,15 @@ class ChapterScreen extends ConsumerWidget {
                     ? 'The picture and summary unlock when you finish this chapter.'
                     : chapter.summary,
                 style: neo.body(14, color: neo.muted, height: 1.45)),
-            // Playback UI is demo-only until just_audio lands.
-            if (playbackEnabled) ...[
-              const SizedBox(height: 16),
-              NeoButton(
-                label: '▶  Listen from here',
-                onTap: () {
-                  ref.read(playerControllerProvider.notifier).loadBook(bookId,
-                      positionMs: chapter.startMs, autoplay: true);
-                  context.push('/player');
-                },
-              ),
-            ],
+            const SizedBox(height: 16),
+            NeoButton(
+              label: '▶  Listen from here',
+              onTap: () {
+                ref.read(playerControllerProvider.notifier).loadBook(bookId,
+                    positionMs: chapter.startMs, autoplay: true);
+                context.push('/player');
+              },
+            ),
             if (cast.isNotEmpty) ...[
               const SizedBox(height: 26),
               Text('IN THIS CHAPTER', style: neo.mono(10)),

@@ -489,10 +489,10 @@ final class GpuSupportProvider
 
 String _$gpuSupportHash() => r'ad1fe77c25854b6f4e4dd0f31310373914726ad2';
 
-@ProviderFor(chapterExcerpt)
-final chapterExcerptProvider = ChapterExcerptFamily._();
+@ProviderFor(_excerptLines)
+final _excerptLinesProvider = _ExcerptLinesFamily._();
 
-final class ChapterExcerptProvider
+final class _ExcerptLinesProvider
     extends
         $FunctionalProvider<
           AsyncValue<List<ExcerptLine>>,
@@ -502,6 +502,86 @@ final class ChapterExcerptProvider
     with
         $FutureModifier<List<ExcerptLine>>,
         $FutureProvider<List<ExcerptLine>> {
+  _ExcerptLinesProvider._({
+    required _ExcerptLinesFamily super.from,
+    required (String, int) super.argument,
+  }) : super(
+         retry: null,
+         name: r'_excerptLinesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$_excerptLinesHash();
+
+  @override
+  String toString() {
+    return r'_excerptLinesProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ExcerptLine>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ExcerptLine>> create(Ref ref) {
+    final argument = this.argument as (String, int);
+    return _excerptLines(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is _ExcerptLinesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$_excerptLinesHash() => r'ea0c06692e30807e66c0b3703d50be2bcfb5e766';
+
+final class _ExcerptLinesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<ExcerptLine>>, (String, int)> {
+  _ExcerptLinesFamily._()
+    : super(
+        retry: null,
+        name: r'_excerptLinesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  _ExcerptLinesProvider call(String bookId, int chapterIdx) =>
+      _ExcerptLinesProvider._(argument: (bookId, chapterIdx), from: this);
+
+  @override
+  String toString() => r'_excerptLinesProvider';
+}
+
+/// The lines of [_excerptLines] that were heard already.
+
+@ProviderFor(chapterExcerpt)
+final chapterExcerptProvider = ChapterExcerptFamily._();
+
+/// The lines of [_excerptLines] that were heard already.
+
+final class ChapterExcerptProvider
+    extends
+        $FunctionalProvider<
+          List<ExcerptLine>,
+          List<ExcerptLine>,
+          List<ExcerptLine>
+        >
+    with $Provider<List<ExcerptLine>> {
+  /// The lines of [_excerptLines] that were heard already.
   ChapterExcerptProvider._({
     required ChapterExcerptFamily super.from,
     required (String, int) super.argument,
@@ -525,14 +605,22 @@ final class ChapterExcerptProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<ExcerptLine>> $createElement(
+  $ProviderElement<List<ExcerptLine>> $createElement(
     $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  ) => $ProviderElement(pointer);
 
   @override
-  FutureOr<List<ExcerptLine>> create(Ref ref) {
+  List<ExcerptLine> create(Ref ref) {
     final argument = this.argument as (String, int);
     return chapterExcerpt(ref, argument.$1, argument.$2);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<ExcerptLine> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<ExcerptLine>>(value),
+    );
   }
 
   @override
@@ -546,10 +634,12 @@ final class ChapterExcerptProvider
   }
 }
 
-String _$chapterExcerptHash() => r'56e56b44df8b4bcf0d1fdc032ecf7e08e3f80be6';
+String _$chapterExcerptHash() => r'e15504577e72a349290d0ffbbb6357cc20e4bd30';
+
+/// The lines of [_excerptLines] that were heard already.
 
 final class ChapterExcerptFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<List<ExcerptLine>>, (String, int)> {
+    with $FunctionalFamilyOverride<List<ExcerptLine>, (String, int)> {
   ChapterExcerptFamily._()
     : super(
         retry: null,
@@ -558,6 +648,8 @@ final class ChapterExcerptFamily extends $Family
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
+
+  /// The lines of [_excerptLines] that were heard already.
 
   ChapterExcerptProvider call(String bookId, int chapterIdx) =>
       ChapterExcerptProvider._(argument: (bookId, chapterIdx), from: this);

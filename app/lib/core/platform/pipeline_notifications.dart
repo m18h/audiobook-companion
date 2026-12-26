@@ -31,6 +31,9 @@ class PipelineNotifications {
 
   static bool _serviceRunning = false;
 
+  /// Work that needs the process alive; the service stops with the last one.
+  static final _holders = <String>{};
+
   /// Call once from main() before runApp.
   static Future<void> init() async {
     try {
@@ -78,10 +81,12 @@ class PipelineNotifications {
   }
 
   /// Raise the process to foreground importance while the pipeline drains.
-  static Future<void> startKeepAlive() async {
+  static Future<void> startKeepAlive(
+      {String holder = 'pipeline', String text = 'Preparing…'}) async {
+    _holders.add(holder);
     if (!_isAndroid || _serviceRunning) return;
     try {
-      await _service.invokeMethod<void>('start', {'text': 'Preparing…'});
+      await _service.invokeMethod<void>('start', {'text': text});
       _serviceRunning = true;
     } on MissingPluginException {
       // no-op
@@ -90,8 +95,9 @@ class PipelineNotifications {
     }
   }
 
-  static Future<void> stopKeepAlive() async {
-    if (!_isAndroid || !_serviceRunning) return;
+  static Future<void> stopKeepAlive({String holder = 'pipeline'}) async {
+    _holders.remove(holder);
+    if (!_isAndroid || !_serviceRunning || _holders.isNotEmpty) return;
     _serviceRunning = false;
     try {
       await _service.invokeMethod<void>('stop');

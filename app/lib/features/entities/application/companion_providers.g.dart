@@ -472,6 +472,92 @@ final class EntityDetailFamily extends $Family
   String toString() => r'entityDetailProvider';
 }
 
+/// What hearing from [fromMs] to [toMs] for the first time opens, as toasts.
+
+@ProviderFor(unlocksBetween)
+final unlocksBetweenProvider = UnlocksBetweenFamily._();
+
+/// What hearing from [fromMs] to [toMs] for the first time opens, as toasts.
+
+final class UnlocksBetweenProvider
+    extends $FunctionalProvider<List<String>, List<String>, List<String>>
+    with $Provider<List<String>> {
+  /// What hearing from [fromMs] to [toMs] for the first time opens, as toasts.
+  UnlocksBetweenProvider._({
+    required UnlocksBetweenFamily super.from,
+    required (String, int, int) super.argument,
+  }) : super(
+         retry: null,
+         name: r'unlocksBetweenProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$unlocksBetweenHash();
+
+  @override
+  String toString() {
+    return r'unlocksBetweenProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<List<String>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  List<String> create(Ref ref) {
+    final argument = this.argument as (String, int, int);
+    return unlocksBetween(ref, argument.$1, argument.$2, argument.$3);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<String>>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UnlocksBetweenProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$unlocksBetweenHash() => r'3bec8ca9364836b819773fdcb0bd25d605a3bc3a';
+
+/// What hearing from [fromMs] to [toMs] for the first time opens, as toasts.
+
+final class UnlocksBetweenFamily extends $Family
+    with $FunctionalFamilyOverride<List<String>, (String, int, int)> {
+  UnlocksBetweenFamily._()
+    : super(
+        retry: null,
+        name: r'unlocksBetweenProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// What hearing from [fromMs] to [toMs] for the first time opens, as toasts.
+
+  UnlocksBetweenProvider call(String bookId, int fromMs, int toMs) =>
+      UnlocksBetweenProvider._(argument: (bookId, fromMs, toMs), from: this);
+
+  @override
+  String toString() => r'unlocksBetweenProvider';
+}
+
 @ProviderFor(inScene)
 final inSceneProvider = InSceneFamily._();
 

@@ -47,8 +47,8 @@ check: analyze test ## Analyze + test the app (what CI runs)
 
 check-all: check server-vet server-test ## App + server checks
 
-sim: ## Signing-free compile check (iOS simulator debug build)
-	cd $(APP) && flutter build ios --simulator --debug
+sim: ## Signing-free iOS compile check
+	cd $(APP) && flutter build ios --debug --no-codesign
 
 clean: ## Remove build artifacts and generated files, then re-setup
 	cd $(APP) && flutter clean

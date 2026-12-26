@@ -7,7 +7,7 @@ import '../neo_tokens.dart';
 /// The signature spoiler scrubber: pseudo-random waveform bars with a
 /// draggable accent playhead. Bars left of the head are ink, right are
 /// tickoff ("sealed").
-class WaveformScrubber extends StatelessWidget {
+class WaveformScrubber extends StatefulWidget {
   const WaveformScrubber({
     super.key,
     required this.progress,
@@ -18,8 +18,9 @@ class WaveformScrubber extends StatelessWidget {
   /// 0..1 — the furthest-listened fraction.
   final double progress;
 
-  /// Null disables dragging entirely (display-only scrubber).
-  final ValueChanged<double>? onScrub;
+  /// Called once, where the drag ends. A tap does nothing: moving the line
+  /// unseals everything before it, so it has to be deliberate.
+  final ValueChanged<double> onScrub;
   final int barCount;
 
   /// Deterministic bar heights, matching the prototype's recipe.
@@ -27,18 +28,30 @@ class WaveformScrubber extends StatelessWidget {
       35 + 60 * (math.sin(i * 1.7) * math.cos(i * 0.6)).abs();
 
   @override
+  State<WaveformScrubber> createState() => _WaveformScrubberState();
+}
+
+class _WaveformScrubberState extends State<WaveformScrubber> {
+  /// Where the finger is, while dragging.
+  double? _dragged;
+
+  @override
   Widget build(BuildContext context) {
     final neo = context.neo;
+    final barCount = widget.barCount;
+    final progress = _dragged ?? widget.progress;
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
-      final scrub = onScrub;
-      void handle(Offset local) =>
-          scrub?.call((local.dx / width).clamp(0.0, 1.0));
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: scrub == null ? null : (d) => handle(d.localPosition),
-        onHorizontalDragUpdate:
-            scrub == null ? null : (d) => handle(d.localPosition),
+        onHorizontalDragUpdate: (d) => setState(
+            () => _dragged = (d.localPosition.dx / width).clamp(0.0, 1.0)),
+        onHorizontalDragEnd: (_) {
+          final to = _dragged;
+          setState(() => _dragged = null);
+          if (to != null) widget.onScrub(to);
+        },
+        onHorizontalDragCancel: () => setState(() => _dragged = null),
         child: SizedBox(
           height: 58,
           child: Stack(
@@ -53,7 +66,7 @@ class WaveformScrubber extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 1),
                           child: FractionallySizedBox(
-                            heightFactor: barHeight(i) / 100,
+                            heightFactor: WaveformScrubber.barHeight(i) / 100,
                             child: Container(
                               decoration: BoxDecoration(
                                 color: (i + 0.5) / barCount <= progress

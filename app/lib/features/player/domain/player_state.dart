@@ -16,8 +16,11 @@ abstract class PlayerState with _$PlayerState {
     String? bookId,
     @Default(0) int positionMs,
     @Default(false) bool playing,
+
+    /// Asked to play, but no sound yet: connecting or buffering.
+    @Default(false) bool loading,
     @Default(1.0) double speed,
-    @Default(0.7) double volume,
+    @Default(1.0) double volume,
     @Default(false) bool transcriptVisible,
     @Default(SleepTimer.off()) SleepTimer sleepTimer,
   }) = _PlayerState;

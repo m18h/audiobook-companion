@@ -305,13 +305,15 @@ final class DbChaptersFamily extends $Family
 }
 
 /// Real books read chapters DB-first (processed rows carry Gemini summaries
-/// and update live); ABS metadata is the fallback before processing.
+/// and update live); ABS metadata is the fallback before processing, and what
+/// it said last time when it can't be reached.
 
 @ProviderFor(chaptersOf)
 final chaptersOfProvider = ChaptersOfFamily._();
 
 /// Real books read chapters DB-first (processed rows carry Gemini summaries
-/// and update live); ABS metadata is the fallback before processing.
+/// and update live); ABS metadata is the fallback before processing, and what
+/// it said last time when it can't be reached.
 
 final class ChaptersOfProvider
     extends
@@ -322,7 +324,8 @@ final class ChaptersOfProvider
         >
     with $FutureModifier<List<Chapter>>, $FutureProvider<List<Chapter>> {
   /// Real books read chapters DB-first (processed rows carry Gemini summaries
-  /// and update live); ABS metadata is the fallback before processing.
+  /// and update live); ABS metadata is the fallback before processing, and what
+  /// it said last time when it can't be reached.
   ChaptersOfProvider._({
     required ChaptersOfFamily super.from,
     required String super.argument,
@@ -367,10 +370,11 @@ final class ChaptersOfProvider
   }
 }
 
-String _$chaptersOfHash() => r'01644be80d197be6315e190a53525950dbfccc37';
+String _$chaptersOfHash() => r'575b9c96cfa205d178dc611f9533bcfa74cc7b03';
 
 /// Real books read chapters DB-first (processed rows carry Gemini summaries
-/// and update live); ABS metadata is the fallback before processing.
+/// and update live); ABS metadata is the fallback before processing, and what
+/// it said last time when it can't be reached.
 
 final class ChaptersOfFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<Chapter>>, String> {
@@ -384,7 +388,8 @@ final class ChaptersOfFamily extends $Family
       );
 
   /// Real books read chapters DB-first (processed rows carry Gemini summaries
-  /// and update live); ABS metadata is the fallback before processing.
+  /// and update live); ABS metadata is the fallback before processing, and what
+  /// it said last time when it can't be reached.
 
   ChaptersOfProvider call(String bookId) =>
       ChaptersOfProvider._(argument: bookId, from: this);

@@ -11,7 +11,8 @@ func TestParseItemDetail(t *testing.T) {
 	  "media":{"duration":12.5,"metadata":{"title":"T","authors":[{"name":"A"},{"name":"B"}],
 	    "series":[{"id":"s1","name":"Saga","sequence":"2.5"}]},
 	  "chapters":[{"id":0,"start":0,"end":5.25,"title":"One"},{"id":1,"start":5.25,"end":12.5}],
-	  "audioFiles":[{"ino":"200","index":2,"duration":7.25},{"ino":"100","index":1,"duration":5.25}]}}`), &j)
+	  "audioFiles":[{"ino":"200","index":2,"duration":7.25},{"ino":"100","index":1,"duration":5.25},
+	    {"ino":"300","index":3,"duration":9,"exclude":true}]}}`), &j)
 	d, err := ParseItemDetail(j)
 	if err != nil {
 		t.Fatal(err)
@@ -19,8 +20,8 @@ func TestParseItemDetail(t *testing.T) {
 	if d.Author != "A, B" || d.SeriesID != "s1" || d.SeriesName != "Saga" || *d.SeriesNum != 2 || d.LibraryID != "lib" || d.UpdatedAt != 1700 {
 		t.Fatalf("%+v", d.ItemSummary)
 	}
-	if d.AudioFiles[0].Ino != "100" || d.AudioFiles[1].DurationMs != 7250 {
-		t.Fatalf("files not sorted by index: %+v", d.AudioFiles)
+	if len(d.AudioFiles) != 2 || d.AudioFiles[0].Ino != "100" || d.AudioFiles[1].DurationMs != 7250 {
+		t.Fatalf("files not sorted by index, or an excluded one kept: %+v", d.AudioFiles)
 	}
 	if d.Chapters[0].EndMs != 5250 || d.Chapters[1].Title != "Chapter 2" {
 		t.Fatalf("chapters %+v", d.Chapters)

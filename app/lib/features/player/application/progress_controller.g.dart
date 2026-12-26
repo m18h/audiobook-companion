@@ -10,19 +10,19 @@ part of 'progress_controller.dart';
 // ignore_for_file: type=lint, type=warning
 /// Per-book listening progress. `furthest` is monotonic: scrubbing backward
 /// never re-seals content, and server merges can only advance it.
-/// Persisted to prefs (debounced) so it survives restarts.
+/// Persisted to prefs, per ABS account, so it survives restarts.
 
 @ProviderFor(ProgressController)
 final progressControllerProvider = ProgressControllerProvider._();
 
 /// Per-book listening progress. `furthest` is monotonic: scrubbing backward
 /// never re-seals content, and server merges can only advance it.
-/// Persisted to prefs (debounced) so it survives restarts.
+/// Persisted to prefs, per ABS account, so it survives restarts.
 final class ProgressControllerProvider
     extends $NotifierProvider<ProgressController, Map<String, BookProgress>> {
   /// Per-book listening progress. `furthest` is monotonic: scrubbing backward
   /// never re-seals content, and server merges can only advance it.
-  /// Persisted to prefs (debounced) so it survives restarts.
+  /// Persisted to prefs, per ABS account, so it survives restarts.
   ProgressControllerProvider._()
     : super(
         from: null,
@@ -51,11 +51,11 @@ final class ProgressControllerProvider
 }
 
 String _$progressControllerHash() =>
-    r'406041c99e0f75e7eef55b5e3e792cda97fe4662';
+    r'c8ae7f9ef341ca32871b2a6d4ea1319ba7b55ad9';
 
 /// Per-book listening progress. `furthest` is monotonic: scrubbing backward
 /// never re-seals content, and server merges can only advance it.
-/// Persisted to prefs (debounced) so it survives restarts.
+/// Persisted to prefs, per ABS account, so it survives restarts.
 
 abstract class _$ProgressController
     extends $Notifier<Map<String, BookProgress>> {

@@ -8,6 +8,10 @@
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
 		<string>Diorama</string>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>audio</string>
+		</array>
 		<!-- Self-hosted ABS servers on LANs commonly run plain http; the app
 	     gates http behind an explicit in-app confirmation and defaults
 	     user-entered URLs to https. -->

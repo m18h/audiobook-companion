@@ -7,6 +7,8 @@ import 'core/abs/token_controller.dart';
 import 'core/platform/pipeline_notifications.dart';
 import 'core/storage/secure_store.dart';
 import 'core/utils/mock_flags.dart';
+import 'features/player/application/playback_providers.dart';
+import 'features/player/data/just_audio_engine.dart';
 import 'features/settings/application/settings_controller.dart';
 import 'features/settings/data/settings_repository.dart';
 import 'features/settings/domain/app_settings.dart';
@@ -37,8 +39,13 @@ Future<void> main() async {
     }
   }
 
+  final engine = mockSignedIn
+      ? null
+      : await JustAudioEngine.create(skipSeconds: initial.skipSeconds);
+
   runApp(ProviderScope(
     overrides: [
+      if (engine != null) playbackEngineProvider.overrideWithValue(engine),
       sharedPreferencesProvider.overrideWithValue(prefs),
       initialSettingsProvider.overrideWithValue(initial),
       initialTokensProvider.overrideWithValue(tokens),

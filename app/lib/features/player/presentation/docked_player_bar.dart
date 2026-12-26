@@ -3,13 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design_system/neo_tokens.dart';
-import '../../../core/utils/mock_flags.dart';
-import '../../../core/design_system/widgets/halftone.dart';
 import '../../../core/utils/formats.dart';
 import '../../entities/application/companion_providers.dart';
 import '../../library/application/library_providers.dart';
 import '../../settings/application/settings_controller.dart';
 import '../application/player_controller.dart';
+import 'playing_art.dart';
 
 /// The persistent bottom player bar on the wide (tablet/desktop) layout.
 class DockedPlayerBar extends ConsumerWidget {
@@ -17,8 +16,6 @@ class DockedPlayerBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // No real streaming yet — the now-playing surface is demo-only.
-    if (!playbackEnabled) return const SizedBox.shrink();
     final neo = context.neo;
     final player = ref.watch(playerControllerProvider);
     final bookId = player.bookId;
@@ -43,8 +40,10 @@ class DockedPlayerBar extends ConsumerWidget {
         children: [
           GestureDetector(
             onTap: () => context.push('/player'),
-            child: const SizedBox(
-                width: 48, height: 48, child: HalftonePanel(pitch: 8, borderRadius: 8)),
+            child: SizedBox(
+                width: 48,
+                height: 48,
+                child: PlayingArt(book: book, chapter: chapter)),
           ),
           const SizedBox(width: 12),
           SizedBox(
@@ -117,8 +116,8 @@ class DockedPlayerBar extends ConsumerWidget {
                 border: neo.border(),
                 boxShadow: neo.shadowDown(3),
               ),
-              child: Icon(player.playing ? Icons.pause : Icons.play_arrow,
-                  color: neo.inv),
+              child: PlayGlyph(
+                  playing: player.playing, loading: player.loading, size: 24),
             ),
           ),
           const SizedBox(width: 8),
@@ -173,22 +172,37 @@ class _RoundControl extends StatelessWidget {
   }
 }
 
-class _ScrubBar extends StatelessWidget {
+class _ScrubBar extends StatefulWidget {
   const _ScrubBar({required this.progress, required this.onScrub});
 
   final double progress;
   final ValueChanged<double> onScrub;
 
   @override
+  State<_ScrubBar> createState() => _ScrubBarState();
+}
+
+class _ScrubBarState extends State<_ScrubBar> {
+  /// Where the finger is, while dragging; only its end seeks.
+  double? _dragged;
+
+  @override
   Widget build(BuildContext context) {
     final neo = context.neo;
+    final progress = _dragged ?? widget.progress;
     return LayoutBuilder(builder: (context, c) {
-      void handle(Offset local) =>
-          onScrub((local.dx / c.maxWidth).clamp(0.0, 1.0));
+      double at(Offset local) => (local.dx / c.maxWidth).clamp(0.0, 1.0);
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => handle(d.localPosition),
-        onHorizontalDragUpdate: (d) => handle(d.localPosition),
+        onTapUp: (d) => widget.onScrub(at(d.localPosition)),
+        onHorizontalDragUpdate: (d) =>
+            setState(() => _dragged = at(d.localPosition)),
+        onHorizontalDragEnd: (_) {
+          final to = _dragged;
+          setState(() => _dragged = null);
+          if (to != null) widget.onScrub(to);
+        },
+        onHorizontalDragCancel: () => setState(() => _dragged = null),
         child: SizedBox(
           height: 18,
           child: Center(

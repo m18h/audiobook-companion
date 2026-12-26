@@ -168,7 +168,8 @@ func ParseItemDetail(j map[string]any) (ItemDetail, error) {
 	}
 	for _, f := range arr(media, "audioFiles") {
 		fm, ok := f.(map[string]any)
-		if !ok {
+		// Files excluded in ABS are not part of the book's timeline.
+		if !ok || fm["exclude"] == true {
 			continue
 		}
 		ino := fmt.Sprint(fm["ino"])

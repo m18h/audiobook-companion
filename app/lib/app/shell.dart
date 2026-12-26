@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../core/design_system/neo_tokens.dart';
 import '../core/design_system/widgets/diorama_mark.dart';
 import '../core/design_system/widgets/neo_widgets.dart';
-import '../core/utils/mock_flags.dart';
 import '../features/library/application/library_providers.dart';
 import '../features/pipeline/application/pipeline_controller.dart';
 import '../features/player/presentation/docked_player_bar.dart';
@@ -166,9 +165,7 @@ class _WideShell extends ConsumerWidget {
               children: [
                 Positioned.fill(
                   child: Padding(
-                    // The docked player bar is demo-only until streaming.
-                    padding:
-                        EdgeInsets.only(bottom: playbackEnabled ? 92 : 0),
+                    padding: const EdgeInsets.only(bottom: 92),
                     child: shell,
                   ),
                 ),

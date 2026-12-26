@@ -36,15 +36,59 @@ class AbsLoginResult {
       userId: user['id'] as String? ?? '',
       username: user['username'] as String? ?? '',
       defaultLibraryId: json['userDefaultLibraryId'] as String?,
-      mediaProgress: [
-        for (final p in (user['mediaProgress'] as List? ?? const []))
-          AbsMediaProgress.fromJson(p as Map<String, dynamic>),
-      ],
+      mediaProgress: AbsMediaProgress.listOf(user),
     );
   }
 }
 
+/// Listening done on this device, in the shape ABS takes offline sessions
+/// (`POST /api/session/local-all`).
+class AbsLocalSession {
+  const AbsLocalSession({
+    required this.id,
+    required this.libraryItemId,
+    required this.startMs,
+    required this.currentMs,
+    required this.listenedMs,
+    required this.startedAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String libraryItemId;
+
+  /// Book positions where the session began and is now.
+  final int startMs;
+  final int currentMs;
+
+  /// Real time spent listening.
+  final int listenedMs;
+
+  /// ms since epoch.
+  final int startedAt;
+  final int updatedAt;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'libraryItemId': libraryItemId,
+        'mediaType': 'book',
+        'playMethod': 3, // LOCAL
+        'mediaPlayer': 'just_audio',
+        'startTime': startMs / 1000,
+        'currentTime': currentMs / 1000,
+        'timeListening': listenedMs / 1000,
+        'startedAt': startedAt,
+        'updatedAt': updatedAt,
+      };
+}
+
 class AbsMediaProgress {
+  /// Everything in an ABS user object.
+  static List<AbsMediaProgress> listOf(Map<String, dynamic> user) => [
+        for (final p in (user['mediaProgress'] as List? ?? const []))
+          AbsMediaProgress.fromJson(p as Map<String, dynamic>),
+      ];
+
   const AbsMediaProgress({
     required this.libraryItemId,
     required this.currentTimeMs,
@@ -165,6 +209,8 @@ class AbsAudioFile {
     required this.ino,
     required this.index,
     required this.durationMs,
+    this.ext = '',
+    this.sizeBytes = 0,
   });
 
   /// Inode id — the path segment for /api/items/{id}/file/{ino}.
@@ -174,11 +220,20 @@ class AbsAudioFile {
   final int index;
   final int durationMs;
 
-  factory AbsAudioFile.fromJson(Map<String, dynamic> json) => AbsAudioFile(
-        ino: '${json['ino']}',
-        index: (json['index'] as num?)?.toInt() ?? 0,
-        durationMs: secToMs(json['duration'] as num?),
-      );
+  /// File extension with its dot (`.m4b`); iOS needs it to play a local file.
+  final String ext;
+  final int sizeBytes;
+
+  factory AbsAudioFile.fromJson(Map<String, dynamic> json) {
+    final file = json['metadata'] as Map<String, dynamic>? ?? const {};
+    return AbsAudioFile(
+      ino: '${json['ino']}',
+      index: (json['index'] as num?)?.toInt() ?? 0,
+      durationMs: secToMs(json['duration'] as num?),
+      ext: file['ext'] as String? ?? '',
+      sizeBytes: (file['size'] as num?)?.toInt() ?? 0,
+    );
+  }
 }
 
 /// Expanded single item.
@@ -214,8 +269,10 @@ class AbsItemDetail {
     }
     final chaptersJson = media['chapters'] as List? ?? const [];
     final audioFiles = [
-      for (final f in (media['audioFiles'] as List? ?? const []))
-        AbsAudioFile.fromJson(f as Map<String, dynamic>),
+      for (final f in (media['audioFiles'] as List? ?? const [])
+          .cast<Map<String, dynamic>>())
+        // Files excluded in ABS are not part of the book's timeline.
+        if (f['exclude'] != true) AbsAudioFile.fromJson(f),
     ]..sort((a, b) => a.index.compareTo(b.index));
     final (fallbackName, fallbackNum) =
         AbsItemSummary.parseSeriesName(meta['seriesName'] as String?);

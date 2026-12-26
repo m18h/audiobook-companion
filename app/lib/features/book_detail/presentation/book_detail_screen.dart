@@ -20,8 +20,10 @@ import '../../pipeline/application/pipeline_controller.dart';
 import '../../pipeline/application/pipeline_providers.dart';
 import '../../../core/diorama/diorama_api.dart' show DioramaUnreachable;
 import '../../pipeline/application/pipeline_service.dart';
+import '../../player/application/play_sync.dart';
 import '../../player/application/player_controller.dart';
 import '../../player/application/progress_controller.dart';
+import '../../player/presentation/download_button.dart';
 import '../../settings/application/settings_controller.dart';
 
 enum DetailTab { characters, chapters, places }
@@ -161,25 +163,18 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                             runSpacing: 10,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              _ProcessButton(bookId: widget.bookId),
-                              _MarkReadButton(book: book),
                               _PlayButton(
-                                // Enabled once playback exists (mock demo
-                                // for now; just_audio next).
-                                onTap: playbackEnabled
-                                    ? () {
-                                        ref
-                                            .read(
-                                              playerControllerProvider.notifier,
-                                            )
-                                            .loadBook(
-                                              widget.bookId,
-                                              autoplay: true,
-                                            );
-                                        context.push('/player');
-                                      }
-                                    : null,
+                                onTap: () {
+                                  ref
+                                      .read(playerControllerProvider.notifier)
+                                      .loadBook(widget.bookId, autoplay: true);
+                                  context.push('/player');
+                                },
                               ),
+                              if (!mockSignedIn)
+                                DownloadButton(bookId: widget.bookId),
+                              _MarkReadButton(book: book),
+                              _ProcessButton(bookId: widget.bookId),
                             ],
                           ),
                         ],
@@ -214,35 +209,20 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                         progress: book.durationMs == 0
                             ? 0
                             : progress.furthestMs / book.durationMs,
-                        // Dragging the line IS simulated listening — with
-                        // playback disabled it would only desync furthest
-                        // from reality, so the scrubber is display-only.
-                        onScrub: !playbackEnabled
-                            ? null
-                            : (f) {
-                                final ms = (f * book.durationMs).round();
-                                final controller = ref.read(
-                                  playerControllerProvider.notifier,
-                                );
-                                if (ref
-                                        .read(playerControllerProvider)
-                                        .bookId !=
-                                    widget.bookId) {
-                                  controller.loadBook(widget.bookId);
-                                }
-                                // Forward scrubbing is deliberate
-                                // self-spoiling: it advances furthest and
-                                // fires unlock toasts.
-                                controller.seekTo(ms);
-                              },
+                        // Forward scrubbing is deliberate self-spoiling:
+                        // it advances furthest and fires unlock toasts.
+                        onScrub: (f) => ref
+                            .read(playerControllerProvider.notifier)
+                            .loadBook(
+                              widget.bookId,
+                              positionMs: (f * book.durationMs).round(),
+                            ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         !spoilers
                             ? 'Spoiler protection is off — everything is visible.'
-                            : playbackEnabled
-                                ? 'Drag the line — anything past it stays sealed until you hear it.'
-                                : 'Anything past the line stays sealed until you hear it.',
+                            : 'Drag the line — anything past it stays sealed until you hear it.',
                         style: neo.body(11, color: neo.muted),
                       ),
                     ],
@@ -494,13 +474,16 @@ class _MarkReadButton extends ConsumerWidget {
       label: finished ? 'Mark as unread' : 'Mark as finished',
       child: GestureDetector(
         onTap: () {
-          final progressCtl = ref.read(progressControllerProvider.notifier);
+          final player = ref.read(playerControllerProvider.notifier);
+          if (ref.read(playerControllerProvider).bookId == book.id) {
+            player.pause();
+          }
+          ref.read(playSyncProvider.notifier).mark(book.id,
+              finished: !finished, durationMs: book.durationMs);
           final toasts = ref.read(toastControllerProvider.notifier);
           if (finished) {
-            progressCtl.reset(book.id);
             toasts.show('Marked unread — spoilers resealed');
           } else {
-            progressCtl.markFinished(book.id, book.durationMs);
             toasts.show('Marked finished — everything unlocked');
           }
         },
@@ -524,7 +507,7 @@ class _MarkReadButton extends ConsumerWidget {
 class _PlayButton extends StatelessWidget {
   const _PlayButton({required this.onTap});
 
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -532,21 +515,18 @@ class _PlayButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Play',
-      child: Opacity(
-        opacity: onTap == null ? 0.45 : 1,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 50,
-            height: 46,
-            decoration: BoxDecoration(
-              color: neo.card,
-              borderRadius: BorderRadius.circular(12),
-              border: neo.border(),
-              boxShadow: neo.shadowDown(3),
-            ),
-            child: Icon(Icons.play_arrow, color: neo.ink, size: 24),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 50,
+          height: 46,
+          decoration: BoxDecoration(
+            color: neo.card,
+            borderRadius: BorderRadius.circular(12),
+            border: neo.border(),
+            boxShadow: neo.shadowDown(3),
           ),
+          child: Icon(Icons.play_arrow, color: neo.ink, size: 24),
         ),
       ),
     );

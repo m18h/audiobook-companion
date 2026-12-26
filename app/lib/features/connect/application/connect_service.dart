@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/abs/abs_api.dart';
@@ -8,7 +10,7 @@ import '../../../core/db/db_provider.dart';
 import '../../../core/diorama/diorama_api.dart';
 import '../../../core/utils/mock_flags.dart';
 import '../../library/application/library_providers.dart';
-import '../../player/application/progress_controller.dart';
+import '../../player/application/play_sync.dart';
 import '../../settings/application/settings_controller.dart';
 
 part 'connect_service.g.dart';
@@ -61,7 +63,7 @@ class ConnectService {
     if (!viaDiorama) {
       await _ref.read(appDatabaseProvider).forgetActiveServerBooks();
     }
-    _seedProgress(login.mediaProgress);
+    // Settings first: progress is kept per account.
     _ref.read(settingsControllerProvider.notifier).connect(
           serverUrl: baseUrl,
           viaDiorama: viaDiorama,
@@ -70,6 +72,10 @@ class ConnectService {
           libraryId: libraryId,
           allowInsecureHttp: baseUrl.startsWith('http://'),
         );
+    final playSync = _ref.read(playSyncProvider.notifier);
+    await playSync.mergeFromServer(login.mediaProgress);
+    // Listening this account did here earlier may still be waiting.
+    unawaited(playSync.sync(pull: false));
     _ref
         .read(settingsControllerProvider.notifier)
         .setLastBookId(_mostRecentBookId(login.mediaProgress));
@@ -79,9 +85,9 @@ class ConnectService {
     _ref.invalidate(allBooksProvider);
   }
 
-  /// Boot-time token validation: POST /api/authorize re-fetches the user and
-  /// mediaProgress. Unauthorized (after the interceptor's refresh attempt)
-  /// → sign out; network errors are tolerated (offline start).
+  /// Boot-time token validation, by way of the first listening sync.
+  /// Unauthorized (after the interceptor's refresh attempt) → sign out;
+  /// network errors are tolerated (offline start).
   Future<void> bootAuthorize() async {
     if (mockSignedIn) return;
     final settings = _ref.read(settingsControllerProvider);
@@ -91,27 +97,11 @@ class ConnectService {
       _ref.read(settingsControllerProvider.notifier).signOut();
       return;
     }
-    try {
-      final result = await _ref.read(absApiProvider).authorize();
-      _seedProgress(result.mediaProgress);
-    } on AbsApiException catch (e) {
-      if (e.kind == AbsFailureKind.unauthorized) {
-        await _ref.read(tokenControllerProvider.notifier).clear();
-        _ref.read(settingsControllerProvider.notifier).signOut();
-      }
-      // Network/server errors: stay signed in with local data.
+    if (await _ref.read(playSyncProvider.notifier).sync() ==
+        AbsFailureKind.unauthorized) {
+      await _ref.read(tokenControllerProvider.notifier).clear();
+      _ref.read(settingsControllerProvider.notifier).signOut();
     }
-  }
-
-  void _seedProgress(List<AbsMediaProgress> progress) {
-    _ref.read(progressControllerProvider.notifier).mergeServer({
-      for (final p in progress)
-        if (p.libraryItemId.isNotEmpty)
-          p.libraryItemId: (
-            currentMs: p.currentTimeMs,
-            lastUpdateMs: p.lastUpdate,
-          ),
-    });
   }
 
   String? _mostRecentBookId(List<AbsMediaProgress> progress) {

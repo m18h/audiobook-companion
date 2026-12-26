@@ -125,6 +125,26 @@ UnlockedEntity? entityDetail(Ref ref, String bookId, String entityId) {
       spoilerProtection: spoilers);
 }
 
+/// What hearing from [fromMs] to [toMs] for the first time opens, as toasts.
+@riverpod
+List<String> unlocksBetween(Ref ref, String bookId, int fromMs, int toMs) {
+  final chapters = ref.watch(chaptersOfProvider(bookId)).value ?? const [];
+  final entities = ref.watch(dbEntitiesProvider(bookId)).value ?? const [];
+  int revealed(int ms) =>
+      revealedChapterIdx(chapters, furthestMs: ms, spoilerProtection: true);
+  final before = revealed(fromMs), after = revealed(toMs);
+  return [
+    for (final c in chapters)
+      if (c.idx > before && c.idx <= after && c.summary.isNotEmpty)
+        'Picture and summary unlocked: ${c.title}',
+    for (final e in entities)
+      if (e.firstHeardMs > fromMs && e.firstHeardMs <= toMs)
+        e.kind == EntityKind.character
+            ? 'New character: ${e.name}'
+            : 'New place: ${e.name}',
+  ];
+}
+
 @riverpod
 List<UnlockedEntity> inScene(Ref ref, String bookId) {
   final progress = ref.watch(bookProgressProvider(bookId));

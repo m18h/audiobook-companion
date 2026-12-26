@@ -13,6 +13,7 @@ import '../../settings/application/settings_controller.dart';
 import '../../transcription/application/transcript_providers.dart';
 import '../application/player_controller.dart';
 import '../domain/player_state.dart';
+import 'playing_art.dart';
 
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen({super.key});
@@ -53,7 +54,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           ),
           if (_artFull)
             _FullscreenArt(
-              bookId: bookId,
+              book: book,
               chapter: chapter,
               onClose: () => setState(() => _artFull = false),
             ),
@@ -164,13 +165,11 @@ class _PhoneBody extends ConsumerWidget {
             children: [
               GestureDetector(
                 onTap: onExpandArt,
-                child: HalftonePanel(
+                child: PlayingArt(
+                  book: book,
+                  chapter: chapter,
                   border: false,
                   borderRadius: 0,
-                  pitch: 12,
-                  label: chapter == null
-                      ? null
-                      : 'ch. ${chapter!.idx + 1} art · tap to expand',
                 ),
               ),
               // Scrim fading art into controls
@@ -181,7 +180,7 @@ class _PhoneBody extends ConsumerWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, neo.bg],
+                        colors: [neo.bg.withValues(alpha: 0), neo.bg],
                         stops: const [0.55, 0.95],
                       ),
                     ),
@@ -285,12 +284,10 @@ class _WideBody extends ConsumerWidget {
                       Expanded(
                         child: GestureDetector(
                           onTap: onExpandArt,
-                          child: HalftonePanel(
-                            pitch: 12,
-                            tilt: -0.6,
-                            label: chapter == null
-                                ? null
-                                : 'ch. ${chapter!.idx + 1} art · click to expand',
+                          child: Transform.rotate(
+                            angle: -0.6 * 3.14159 / 180,
+                            child: PlayingArt(
+                                book: book, chapter: chapter, borderRadius: 12),
                           ),
                         ),
                       ),
@@ -522,8 +519,10 @@ class _TransportRow extends ConsumerWidget {
               border: neo.border(),
               boxShadow: neo.shadowDown(3),
             ),
-            child: Icon(player.playing ? Icons.pause : Icons.play_arrow,
-                color: neo.inv, size: size * 0.5),
+            child: PlayGlyph(
+                playing: player.playing,
+                loading: player.loading,
+                size: size * 0.5),
           ),
         ),
         const SizedBox(width: 22),
@@ -825,10 +824,7 @@ class _LiveTranscript extends ConsumerWidget {
     final neo = context.neo;
     final position =
         ref.watch(playerControllerProvider.select((s) => s.positionMs));
-    final repo = ref.watch(transcriptRepositoryProvider);
-    final before = lines >= 8 ? 2 : 1;
-    final segments =
-        repo.around(bookId, position, before: before, after: lines - before - 1);
+    final segments = ref.watch(liveTranscriptProvider(bookId, lines));
     final controller = ref.read(playerControllerProvider.notifier);
     return Container(
       padding: const EdgeInsets.all(14),
@@ -841,6 +837,9 @@ class _LiveTranscript extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (segments.isEmpty)
+            Text('No transcript here yet.',
+                style: neo.body(13, color: neo.muted)),
           for (final seg in segments)
             Builder(builder: (context) {
               final isCurrent =
@@ -879,26 +878,29 @@ class _LiveTranscript extends ConsumerWidget {
 
 class _FullscreenArt extends ConsumerWidget {
   const _FullscreenArt(
-      {required this.bookId, required this.chapter, required this.onClose});
+      {required this.book, required this.chapter, required this.onClose});
 
-  final String bookId;
+  final Book book;
   final Chapter? chapter;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final neo = context.neo;
-    final position =
-        ref.watch(playerControllerProvider.select((s) => s.positionMs));
-    final line = ref.watch(transcriptRepositoryProvider).at(bookId, position);
+    final line = ref.watch(currentLineProvider(book.id));
     return Positioned.fill(
       child: GestureDetector(
         onTap: onClose,
-        child: HalftonePanel(
-          border: false,
-          borderRadius: 0,
-          pitch: 14,
-          child: SafeArea(
+        child: ColoredBox(
+          color: neo.bg,
+          child: Stack(fit: StackFit.expand, children: [
+            PlayingArt(
+                book: book,
+                chapter: chapter,
+                border: false,
+                borderRadius: 0,
+                fit: BoxFit.contain),
+            SafeArea(
             child: Column(
               children: [
                 const SizedBox(height: 14),
@@ -915,9 +917,6 @@ class _FullscreenArt extends ConsumerWidget {
                         'Ch. ${chapter!.idx + 1} · ${chapter!.title}',
                         style: neo.mono(11, color: neo.ink)),
                   ),
-                const SizedBox(height: 8),
-                Text('full-screen chapter art · tap to close',
-                    style: neo.mono(9)),
                 const Spacer(),
                 if (line != null)
                   Container(
@@ -935,6 +934,7 @@ class _FullscreenArt extends ConsumerWidget {
               ],
             ),
           ),
+          ]),
         ),
       ),
     );

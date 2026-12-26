@@ -8,18 +8,18 @@ part of 'player_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Mock playback engine: a ticker advancing position by `speed`, exactly like
-/// the prototype. Swapped for just_audio + audio_service when real audio lands.
+/// What is playing and where. Owns the rules around the engine: sleep timer,
+/// recording what was heard, unlocks, and recovering a lost stream.
 
 @ProviderFor(PlayerController)
 final playerControllerProvider = PlayerControllerProvider._();
 
-/// Mock playback engine: a ticker advancing position by `speed`, exactly like
-/// the prototype. Swapped for just_audio + audio_service when real audio lands.
+/// What is playing and where. Owns the rules around the engine: sleep timer,
+/// recording what was heard, unlocks, and recovering a lost stream.
 final class PlayerControllerProvider
     extends $NotifierProvider<PlayerController, PlayerState> {
-  /// Mock playback engine: a ticker advancing position by `speed`, exactly like
-  /// the prototype. Swapped for just_audio + audio_service when real audio lands.
+  /// What is playing and where. Owns the rules around the engine: sleep timer,
+  /// recording what was heard, unlocks, and recovering a lost stream.
   PlayerControllerProvider._()
     : super(
         from: null,
@@ -47,10 +47,10 @@ final class PlayerControllerProvider
   }
 }
 
-String _$playerControllerHash() => r'4f3d05031558367f14ada42e293c5bdacaa219df';
+String _$playerControllerHash() => r'98834f17a46dbfab5f216a84873dac9469d1baf6';
 
-/// Mock playback engine: a ticker advancing position by `speed`, exactly like
-/// the prototype. Swapped for just_audio + audio_service when real audio lands.
+/// What is playing and where. Owns the rules around the engine: sleep timer,
+/// recording what was heard, unlocks, and recovering a lost stream.
 
 abstract class _$PlayerController extends $Notifier<PlayerState> {
   PlayerState build();

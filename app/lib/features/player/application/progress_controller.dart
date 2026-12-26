@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/utils/mock_flags.dart';
@@ -13,15 +14,18 @@ part 'progress_controller.g.dart';
 
 /// Per-book listening progress. `furthest` is monotonic: scrubbing backward
 /// never re-seals content, and server merges can only advance it.
-/// Persisted to prefs (debounced) so it survives restarts.
+/// Persisted to prefs, per ABS account, so it survives restarts.
 @Riverpod(keepAlive: true)
 class ProgressController extends _$ProgressController {
   static const _key = 'progress.v1';
+  static const _persistEvery = Duration(seconds: 2);
+
   Timer? _flush;
+  void Function()? _write;
 
   @override
   Map<String, BookProgress> build() {
-    ref.onDispose(() => _flush?.cancel());
+    ref.onDispose(_flushNow);
     if (mockSignedIn) {
       return {
         MockLibrary.saltCartographerId: const BookProgress(
@@ -63,12 +67,25 @@ class ProgressController extends _$ProgressController {
         ),
       };
     }
-    return _loadFromPrefs();
+    final userId = ref.watch(settingsControllerProvider.select((s) => s.userId));
+    return _load(userId);
   }
 
-  Map<String, BookProgress> _loadFromPrefs() {
+  String _keyFor(String? userId) => userId == null ? _key : '$_key.$userId';
+
+  Map<String, BookProgress> _load(String? userId) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    // Before accounts were kept apart there was one list; it belongs to
+    // whoever is signed in now.
+    final old = userId == null ? null : prefs.getString(_key);
+    if (old != null) {
+      if (prefs.getString(_keyFor(userId)) == null) {
+        prefs.setString(_keyFor(userId), old);
+      }
+      prefs.remove(_key);
+    }
     try {
-      final raw = ref.read(sharedPreferencesProvider).getString(_key);
+      final raw = prefs.getString(_keyFor(userId));
       if (raw == null) return {};
       final json = jsonDecode(raw) as Map<String, dynamic>;
       return {
@@ -84,20 +101,30 @@ class ProgressController extends _$ProgressController {
     }
   }
 
+  /// Written at most every [_persistEvery]: playback updates once a second.
   void _schedulePersist() {
     if (mockSignedIn) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final key = _keyFor(ref.read(settingsControllerProvider).userId);
+    final progress = state;
+    _write = () => prefs.setString(
+        key,
+        jsonEncode({
+          for (final e in progress.entries)
+            e.key: {
+              'c': e.value.currentMs,
+              'f': e.value.furthestMs,
+              'u': e.value.updatedAtMs,
+            },
+        }));
+    _flush ??= Timer(_persistEvery, _flushNow);
+  }
+
+  void _flushNow() {
     _flush?.cancel();
-    _flush = Timer(const Duration(seconds: 2), () {
-      final json = {
-        for (final e in state.entries)
-          e.key: {
-            'c': e.value.currentMs,
-            'f': e.value.furthestMs,
-            'u': e.value.updatedAtMs,
-          },
-      };
-      ref.read(sharedPreferencesProvider).setString(_key, jsonEncode(json));
-    });
+    _flush = null;
+    _write?.call();
+    _write = null;
   }
 
   BookProgress of(String bookId) => state[bookId] ?? const BookProgress();
@@ -140,18 +167,21 @@ class ProgressController extends _$ProgressController {
     _schedulePersist();
   }
 
-  /// Merge server-side progress (read-only sync): furthest only advances;
-  /// current adopts the server value when the book has no local position.
+  /// Merge server-side progress: whoever listened last decides the position,
+  /// except in the book [playing] here. `furthest` only ever advances.
   void mergeServer(
-      Map<String, ({int currentMs, int lastUpdateMs})> server) {
+    Map<String, ({int currentMs, int lastUpdateMs})> server, {
+    String? playing,
+  }) {
     final next = {...state};
-    for (final e in server.entries) {
-      final prev = next[e.key] ?? const BookProgress();
-      next[e.key] = BookProgress(
-        currentMs:
-            prev.currentMs == 0 ? e.value.currentMs : prev.currentMs,
-        furthestMs: math.max(prev.furthestMs, e.value.currentMs),
-        updatedAtMs: math.max(prev.updatedAtMs, e.value.lastUpdateMs),
+    for (final MapEntry(key: bookId, value: remote) in server.entries) {
+      final prev = next[bookId] ?? const BookProgress();
+      final newer =
+          remote.lastUpdateMs > prev.updatedAtMs && bookId != playing;
+      next[bookId] = BookProgress(
+        currentMs: newer ? remote.currentMs : prev.currentMs,
+        furthestMs: math.max(prev.furthestMs, remote.currentMs),
+        updatedAtMs: newer ? remote.lastUpdateMs : prev.updatedAtMs,
       );
     }
     state = next;

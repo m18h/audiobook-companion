@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 import 'abs_dtos.dart';
@@ -82,15 +84,16 @@ class AbsApi {
   }
 
   /// POST /api/authorize — validates the stored token (POST-only; a GET 404s)
-  /// and returns the user incl. mediaProgress. Ideal boot call.
-  Future<AbsLoginResult> authorize() async {
+  /// and returns the user's progress in every book. ABS 3 sends no token
+  /// back, so this is not a login response.
+  Future<List<AbsMediaProgress>> authorize() async {
     try {
       final res = await _dio.post<Map<String, dynamic>>('/api/authorize');
-      return AbsLoginResult.fromJson(res.data!);
+      _noteClock(res);
+      return AbsMediaProgress.listOf(
+          res.data?['user'] as Map<String, dynamic>? ?? const {});
     } on DioException catch (e) {
       throw mapDioError(e);
-    } on FormatException catch (e) {
-      throw AbsApiException(AbsFailureKind.invalid, e.message);
     }
   }
 
@@ -152,6 +155,145 @@ class AbsApi {
       );
     } on DioException catch (e) {
       throw mapDioError(e);
+    }
+  }
+
+  /// Like [downloadFile], but continues [part] where an earlier attempt
+  /// stopped.
+  Future<void> downloadResumable(
+    String itemId,
+    String ino,
+    File part, {
+    CancelToken? cancel,
+    void Function(int received)? onProgress,
+  }) async {
+    var received = await part.exists() ? await part.length() : 0;
+    try {
+      final res = await _dio.get<ResponseBody>(
+        '/api/items/$itemId/file/$ino',
+        cancelToken: cancel,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: {if (received > 0) 'Range': 'bytes=$received-'},
+        ),
+      );
+      // 200 = the server sent the whole file again.
+      if (res.statusCode != 206) received = 0;
+      final total = _totalBytes(res.headers);
+      final out = await part.open(
+          mode: received == 0 ? FileMode.write : FileMode.append);
+      try {
+        await for (final chunk in res.data!.stream) {
+          await out.writeFrom(chunk);
+          received += chunk.length;
+          onProgress?.call(received);
+        }
+      } finally {
+        await out.close();
+      }
+      if (total != null && received != total) throw _interrupted;
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) rethrow;
+      // 416: nothing follows what we have. Complete, or a different file.
+      if (e.response?.statusCode == 416) {
+        if (_totalBytes(e.response!.headers) == received) return;
+        await part.delete();
+        throw _interrupted;
+      }
+      throw mapDioError(e);
+    } on HttpException {
+      throw _interrupted;
+    } on SocketException {
+      throw _interrupted;
+    }
+  }
+
+  static const _interrupted = AbsApiException(
+      AbsFailureKind.network, 'The download was interrupted.');
+
+  /// Size of the whole file: `Content-Range: bytes 5-9/10`, else the length.
+  static int? _totalBytes(Headers h) =>
+      int.tryParse(h.value('content-range')?.split('/').last ?? '') ??
+      int.tryParse(h.value('content-length') ?? '');
+
+  /// Audio file URL (auth required — send the Bearer header alongside).
+  static String fileUrl(String baseUrl, String itemId, String ino) =>
+      '$baseUrl/api/items/$itemId/file/$ino';
+
+  /// The caller's progress in one book; null when they never started it.
+  Future<AbsMediaProgress?> mediaProgress(String itemId) async {
+    try {
+      final res =
+          await _dio.get<Map<String, dynamic>>('/api/me/progress/$itemId');
+      _noteClock(res);
+      return AbsMediaProgress.fromJson(res.data!);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw mapDioError(e);
+    }
+  }
+
+  /// Set finished/unread. ABS keeps [updatedAt] (its clock) as the time of
+  /// the change, except on a book it has no progress for yet.
+  Future<void> setFinished(
+    String itemId, {
+    required bool finished,
+    required int durationMs,
+    required int updatedAt,
+  }) async {
+    try {
+      await _dio.patch<void>('/api/me/progress/$itemId', data: {
+        'isFinished': finished,
+        'currentTime': finished ? durationMs / 1000 : 0,
+        'progress': finished ? 1 : 0,
+        'duration': durationMs / 1000,
+        'lastUpdate': updatedAt,
+      });
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  /// Hand over listening sessions, NEWEST FIRST: ABS stamps the first
+  /// progress of a book with its own clock and then ignores anything older.
+  /// Returns session id → accepted; false means ABS will never take it.
+  Future<Map<String, bool>> syncLocalSessions(
+    List<AbsLocalSession> sessions, {
+    required String deviceId,
+  }) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/api/session/local-all',
+        data: {
+          'deviceInfo': {'deviceId': deviceId, 'clientName': 'Diorama'},
+          'sessions': [for (final s in sessions) s.toJson()],
+        },
+      );
+      _noteClock(res);
+      return {
+        for (final r in (res.data?['results'] as List? ?? const []))
+          (r as Map<String, dynamic>)['id'] as String:
+              r['success'] as bool? ?? false,
+      };
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  /// How far the server's clock is ahead of this device's. ABS compares
+  /// timestamps to decide which device listened last, so a wrong phone clock
+  /// would lose listening. Under 5 s is noise (`Date` has 1 s resolution).
+  int serverClockAheadMs = 0;
+
+  void _noteClock(Response<dynamic> res) {
+    final date = res.headers.value(HttpHeaders.dateHeader);
+    if (date == null) return;
+    try {
+      final ahead = HttpDate.parse(date).millisecondsSinceEpoch -
+          DateTime.now().millisecondsSinceEpoch;
+      serverClockAheadMs = ahead.abs() < 5000 ? 0 : ahead;
+    } on FormatException {
+      // Unreadable header: keep the last estimate.
     }
   }
 

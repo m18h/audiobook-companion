@@ -15,6 +15,7 @@ import '../data/abs_book_repository.dart';
 import '../data/mock_book_repository.dart';
 import '../domain/book.dart';
 import '../domain/book_repository.dart';
+import '../../player/application/playback_providers.dart';
 
 part 'library_providers.g.dart';
 
@@ -45,6 +46,7 @@ class LibrarySync extends _$LibrarySync {
   /// repeatedly; errors are swallowed when cached rows already exist (the
   /// shelf keeps showing them) and rethrown only on a first-ever sync.
   Future<void> refresh() async {
+    if (!ref.mounted) return;
     final settings = ref.read(settingsControllerProvider);
     final lib = settings.libraryId;
     if (mockSignedIn || !settings.connected || lib == null) return;
@@ -145,12 +147,20 @@ Stream<List<Chapter>> dbChapters(Ref ref, String bookId) =>
         ]);
 
 /// Real books read chapters DB-first (processed rows carry Gemini summaries
-/// and update live); ABS metadata is the fallback before processing.
+/// and update live); ABS metadata is the fallback before processing, and what
+/// it said last time when it can't be reached.
 @riverpod
 Future<List<Chapter>> chaptersOf(Ref ref, String bookId) async {
   if (!mockSignedIn) {
     final rows = ref.watch(dbChaptersProvider(bookId)).value;
     if (rows != null && rows.isNotEmpty) return rows;
   }
-  return ref.watch(bookRepositoryProvider).chaptersOf(bookId);
+  final media = ref.watch(mediaRepositoryProvider);
+  try {
+    return await ref.watch(bookRepositoryProvider).chaptersOf(bookId);
+  } on AbsApiException {
+    final saved = await media.savedChapters(bookId);
+    if (saved.isEmpty) rethrow;
+    return saved;
+  }
 }

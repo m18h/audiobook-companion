@@ -11,13 +11,15 @@ import '../../entities/application/companion_providers.dart';
 import '../../../core/utils/mock_flags.dart';
 import '../../pipeline/application/pipeline_controller.dart';
 import '../../pipeline/application/pipeline_providers.dart';
+import '../../player/application/download_controller.dart';
 import '../../player/application/player_controller.dart';
 import '../../player/application/progress_controller.dart';
+import '../../player/data/media_repository.dart';
 import '../application/library_providers.dart';
 import '../domain/book.dart';
 import 'widgets/cover_art.dart';
 
-enum _Filter { illustrated, processing, all }
+enum _Filter { illustrated, processing, downloaded, all }
 
 enum _View { all, series }
 
@@ -45,6 +47,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// the static Book field.
   List<Book> _filtered(
       List<Book> books, Map<String, CompanionStatus> statusOf) {
+    final downloads = ref.watch(downloadsProvider).value ?? const {};
     var out = books.where((b) {
       final status = statusOf[b.id] ?? CompanionStatus.none;
       return switch (_filter) {
@@ -52,6 +55,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             status == CompanionStatus.processing,
         _Filter.processing => status != CompanionStatus.none &&
             status != CompanionStatus.ready,
+        _Filter.downloaded => downloads[b.id] == kDownloadDone,
         _Filter.all => true,
       };
     });
@@ -70,7 +74,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final booksAsync = ref.watch(allBooksProvider);
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final pad = wide ? 32.0 : 20.0;
-    final showContinue = _search.isEmpty && _filter != _Filter.processing;
+    final showContinue = _search.isEmpty && _filter != _Filter.processing &&
+        _filter != _Filter.downloaded;
 
     return Scaffold(
       body: SafeArea(
@@ -134,7 +139,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ),
               ),
             // Filter chips
-            Padding(
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               padding: EdgeInsets.fromLTRB(pad, 0, pad, 14),
               child: Row(
                 children: [
@@ -143,6 +149,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       label: switch (f) {
                         _Filter.illustrated => 'Illustrated',
                         _Filter.processing => 'Processing',
+                        _Filter.downloaded => 'Downloaded',
                         _Filter.all => 'All',
                       },
                       selected: _filter == f,

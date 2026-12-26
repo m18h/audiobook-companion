@@ -189,8 +189,37 @@ models emit interim draft images) and read `inlineData.mimeType`.
 failures are `isTerminal`: failed once, never retried (auto-rewriting to
 dodge a filter risks the user's own account under Google's PUP).
 
-**Still simulated (app):** playback (`PlayerController` ticker — just_audio next;
-player UI gated behind `playbackEnabled`), progress write-back to ABS.
+**Playback (real):** `PlaybackEngine` (`features/player/domain/`) plays a book's
+files as one timeline: `JustAudioEngine` (just_audio + an audio_service handler,
+created in `main()`), or the silent `SimulatedEngine` for the mock dataset.
+`PlayerController` owns the rules: sleep timer, unlocks, recording what was heard,
+and reloading a broken stream at the same place (ABS access tokens last an hour, so
+a long listen always hits one 401). Lock-screen art is the book cover, never chapter
+art, and headset next/previous skip seconds: a chapter jump would unseal content.
+The engine's own pause (phone call) must not be answered with `engine.pause()`, or
+it won't resume.
+
+**Listening sync (offline-first):** `PlaySync` writes each sitting to
+`listening_sessions` and pushes it with `POST /api/session/local-all`; "finished" /
+"unread" taps wait in `progress_marks`. Most recent listening wins on both sides,
+`furthest` only advances. Checked against ABS 3.0; keep these: push sessions NEWEST
+FIRST (ABS stamps a book's first progress with its own clock and then rejects
+anything older), send a mark twice on a book without progress (same reason), and
+`/api/authorize` returns no token. Progress is stored per ABS user. Never test this
+against a real account: it moves the listener's place.
+
+**Downloads:** `DownloadController`, one book at a time, only when asked, resumed
+with Range requests from `.part` files; `book_media` keeps files and chapters so a
+downloaded book needs no server. Uses our dio, not `background_downloader`, which
+writes request headers (the access token) to plain storage. On iOS a download
+therefore pauses while the app is suspended.
+
+**Riverpod pauses a provider's `ref.listen`s while no widget watches it**: services
+that must keep hearing something are watched in `app.dart`.
+
+**iOS simulator builds don't work on Apple Silicon with Xcode 27**
+(`ffmpeg_kit_flutter_new_min` has no arm64 simulator slice): use a device, or
+`flutter build ios --debug --no-codesign` as the compile check.
 
 E2E testing: `make emu` (clipboard sharing for pasting the Gemini key),
 disposable ABS in Docker + `sample-books/` LibriVox book (see README/PRD).
@@ -217,7 +246,7 @@ dart run build_runner build --delete-conflicting-outputs   # riverpod/freezed/dr
 flutter analyze
 flutter test
 flutter run -d <device>                                    # iOS sim / Android emulator
-flutter build ios --simulator --debug                      # signing-free compile check
+flutter build ios --debug --no-codesign                    # signing-free compile check
 
 cd server
 go build ./... && go vet ./... && go test ./...
@@ -225,7 +254,7 @@ go build ./... && go vet ./... && go test ./...
 
 Codegen is required after touching any `@riverpod`, `@freezed`, or Drift table file.
 Drift schema bumps need a migration test (`app/test/server_mirror_test.dart` has the
-v3→v5 one).
+v3→v5 and v5→v6 ones).
 
 The root `Makefile` mirrors these (`make setup/gen/check/run/run-signed-in/sim`, and
 `make server-build/server-test/server-vet/server-run/server-whisper`; `make check-all`
@@ -263,7 +292,7 @@ transcribe (whisper isolate, ~10-min checkpointed chunks) → one Gemini call fo
 (rolling registry in, registry delta out, descriptions versioned per chapter) → lazy images
 (chapter art in hot window; portraits near first-heard; alt looks cold). A single scheduler loop
 reprioritizes on playhead movement; concurrency lanes: 1 whisper isolate (model stays loaded),
-2 downloads (`background_downloader`), 1 Gemini text + 1 image behind token buckets + a persisted
+1 download, 1 Gemini text + 1 image behind token buckets + a persisted
 daily quota ledger, 1 ffmpeg. States: `pending → ready → running → done | failed | paused`;
 orphaned `running` jobs reset to `ready` on launch. All long work must be resumable from the DB
 after a force-kill.
@@ -273,7 +302,7 @@ after a force-kill.
 | Concern | Package | Why / why not the alternative |
 |---|---|---|
 | Playback | `just_audio` + `audio_service` + `audio_session` | Full audio_service (not just_audio_background): custom actions (skip ±N, chapter nav) + coexistence with the processing notification |
-| Downloads | `background_downloader` | Native URLSession/WorkManager; survives app death; resumable |
+|Downloads|own dio client (`downloadResumable`)|NOT `background_downloader`: it persists request headers, i.e. the ABS token, outside secure storage|
 | Whisper | `whisper_ggml` | Maintained, MIT, bundles recent whisper.cpp + VAD. NOT `whisper_flutter_new` (stale, GPL-3.0). Escape hatch: vendor our own FFI binding behind `TranscriptionEngine` |
 | ffmpeg | `ffmpeg_kit_flutter_new` | Maintained fork; original FFmpegKit retired 2025. Align its version with whisper_ggml's ffmpeg dep (duplicate native libs) |
 | DB | `drift` + `drift_flutter` | Reactive stream queries drive queue/unlock UI; isolate-safe (whisper isolate writes, UI reads). NOT Isar (abandoned) |

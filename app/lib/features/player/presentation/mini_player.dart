@@ -3,20 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/design_system/neo_tokens.dart';
-import '../../../core/utils/mock_flags.dart';
-import '../../../core/design_system/widgets/halftone.dart';
 import '../../../core/utils/formats.dart';
 import '../../entities/application/companion_providers.dart';
 import '../../library/application/library_providers.dart';
 import '../application/player_controller.dart';
+import 'playing_art.dart';
 
 class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // No real streaming yet — the now-playing surface is demo-only.
-    if (!playbackEnabled) return const SizedBox.shrink();
     final neo = context.neo;
     final player = ref.watch(playerControllerProvider);
     final bookId = player.bookId;
@@ -41,11 +38,7 @@ class MiniPlayer extends ConsumerWidget {
             SizedBox(
               width: 44,
               height: 44,
-              child: HalftonePanel(
-                pitch: 8,
-                borderRadius: 8,
-                label: null,
-              ),
+              child: PlayingArt(book: book, chapter: chapter),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -81,11 +74,8 @@ class MiniPlayer extends ConsumerWidget {
                   boxShadow: neo.shadowDown(),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  player.playing ? Icons.pause : Icons.play_arrow,
-                  color: neo.inv,
-                  size: 24,
-                ),
+                child: PlayGlyph(
+                    playing: player.playing, loading: player.loading, size: 24),
               ),
             ),
           ],

@@ -163,8 +163,60 @@ class ImageAssets extends Table {
   ];
 }
 
+/// Listening on this device, kept until ABS has it: the offline half of
+/// progress sync. One row per sitting, updated while it lasts.
+class ListeningSessions extends Table {
+  TextColumn get id => text()();
+
+  /// ABS account that listened; another account never uploads it.
+  TextColumn get userId => text()();
+  TextColumn get bookId => text()();
+  IntColumn get startMs => integer()();
+  IntColumn get currentMs => integer()();
+  IntColumn get listenedMs => integer()();
+  IntColumn get startedAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  /// [updatedAt] of the version ABS has; behind it = still to sync.
+  IntColumn get syncedAt => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A "finished"/"unread" tap ABS hasn't heard about yet.
+class ProgressMarks extends Table {
+  TextColumn get userId => text()();
+  TextColumn get bookId => text()();
+  BoolColumn get finished => boolean()();
+  IntColumn get durationMs => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {userId, bookId};
+}
+
+/// What it takes to play a book without asking the server: its audio files
+/// and chapters, and whether the files are on this device.
+@DataClassName('BookMediaRow')
+class BookMedia extends Table {
+  TextColumn get bookId => text()();
+  TextColumn get tracksJson => text()();
+  TextColumn get chaptersJson => text()();
+
+  /// none|wanted|done — `wanted` survives a restart and resumes.
+  TextColumn get download => text().withDefault(const Constant('none'))();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {bookId};
+}
+
 @DriftDatabase(
   tables: [
+    ListeningSessions,
+    ProgressMarks,
+    BookMedia,
     CompanionBooks,
     BookChapters,
     TranscriptSegments,
@@ -180,7 +232,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'diorama'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -201,6 +253,11 @@ class AppDatabase extends _$AppDatabase {
         );
         await m.dropColumn(bookChapters, 'audio_ino');
       }
+      if (from < 6) {
+        await m.createTable(listeningSessions);
+        await m.createTable(progressMarks);
+        await m.createTable(bookMedia);
+      }
     },
   );
 
@@ -214,6 +271,121 @@ class AppDatabase extends _$AppDatabase {
       );
 
   static int now() => DateTime.now().millisecondsSinceEpoch;
+
+  // --- Playback: offline listening + downloads --------------------------------
+
+  /// Leave `syncedAt` absent: only [markSessionSynced] moves it.
+  Future<void> upsertListeningSession(ListeningSessionsCompanion s) =>
+      into(listeningSessions).insertOnConflictUpdate(s);
+
+  /// Sessions ABS doesn't have in their latest version, newest first.
+  Future<List<ListeningSession>> unsyncedSessions(
+    String userId, {
+    int limit = 50,
+  }) =>
+      (select(listeningSessions)
+            ..where(
+              (t) =>
+                  t.userId.equals(userId) &
+                  t.updatedAt.isBiggerThan(t.syncedAt),
+            )
+            ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
+            ..limit(limit))
+          .get();
+
+  /// ABS has [updatedAt] of the session; listening since then stays unsynced.
+  Future<void> markSessionSynced(String id, int updatedAt) =>
+      (update(listeningSessions)..where((t) => t.id.equals(id))).write(
+        ListeningSessionsCompanion(syncedAt: Value(updatedAt)),
+      );
+
+  Future<void> deleteSession(String id) =>
+      (delete(listeningSessions)..where((t) => t.id.equals(id))).go();
+
+  /// Drop synced sessions, except the one still being listened to.
+  Future<void> pruneSyncedSessions({String? keepId}) =>
+      (delete(listeningSessions)..where(
+            (t) =>
+                t.updatedAt.isSmallerOrEqual(t.syncedAt) &
+                (keepId == null
+                    ? const Constant(true)
+                    : t.id.equals(keepId).not()),
+          ))
+          .go();
+
+  Future<void> putProgressMark(ProgressMark mark) =>
+      into(progressMarks).insertOnConflictUpdate(mark);
+
+  Future<List<ProgressMark>> progressMarksOf(String userId) =>
+      (select(progressMarks)..where((t) => t.userId.equals(userId))).get();
+
+  /// Remove a mark once ABS has it, unless it was tapped again meanwhile.
+  Future<void> deleteProgressMark(ProgressMark mark) =>
+      (delete(progressMarks)..where(
+            (t) =>
+                t.userId.equals(mark.userId) &
+                t.bookId.equals(mark.bookId) &
+                t.updatedAt.equals(mark.updatedAt),
+          ))
+          .go();
+
+  /// Whether anything still has to reach ABS.
+  Stream<bool> watchUnsynced(String userId) => customSelect(
+        'SELECT EXISTS(SELECT 1 FROM listening_sessions '
+        'WHERE user_id = ?1 AND updated_at > synced_at) '
+        'OR EXISTS(SELECT 1 FROM progress_marks WHERE user_id = ?1) AS u',
+        variables: [Variable(userId)],
+        readsFrom: {listeningSessions, progressMarks},
+      ).watchSingle().map((r) => r.read<bool>('u'));
+
+  Future<BookMediaRow?> bookMediaOf(String bookId) => (select(
+    bookMedia,
+  )..where((t) => t.bookId.equals(bookId))).getSingleOrNull();
+
+  /// Refresh a book's files and chapters; the download state stays.
+  Future<void> putBookMedia(
+    String bookId, {
+    required String tracksJson,
+    required String chaptersJson,
+  }) =>
+      into(bookMedia).insert(
+        BookMediaCompanion.insert(
+          bookId: bookId,
+          tracksJson: tracksJson,
+          chaptersJson: chaptersJson,
+          updatedAt: now(),
+        ),
+        onConflict: DoUpdate(
+          (_) => BookMediaCompanion(
+            tracksJson: Value(tracksJson),
+            chaptersJson: Value(chaptersJson),
+            updatedAt: Value(now()),
+          ),
+        ),
+      );
+
+  Future<void> setDownload(String bookId, String state) =>
+      (update(bookMedia)..where((t) => t.bookId.equals(bookId))).write(
+        BookMediaCompanion(download: Value(state), updatedAt: Value(now())),
+      );
+
+  /// The longest-waiting download.
+  Future<String?> nextWantedDownload() async =>
+      (await (select(bookMedia)
+                ..where((t) => t.download.equals('wanted'))
+                ..orderBy([(t) => OrderingTerm(expression: t.updatedAt)])
+                ..limit(1))
+              .getSingleOrNull())
+          ?.bookId;
+
+  Stream<List<BookMediaRow>> watchDownloadedMedia() =>
+      (select(bookMedia)..where((t) => t.download.equals('done'))).watch();
+
+  /// bookId → download state, for books wanted or on this device.
+  Stream<Map<String, String>> watchDownloads() =>
+      (select(bookMedia)..where((t) => t.download.equals('none').not()))
+          .watch()
+          .map((rows) => {for (final r in rows) r.bookId: r.download});
 
   // --- Image assets ----------------------------------------------------------
 

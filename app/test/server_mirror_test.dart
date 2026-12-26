@@ -150,4 +150,34 @@ void main() {
     await db.upsertCompanionStatus('b1', 'queued');
     expect((await db.companionBookById('b1'))!.processor, kProcessorLocal);
   });
+
+  test('v5 → v6 adds offline listening and downloads, keeping the rest',
+      () async {
+    await db.close();
+    db = AppDatabase(NativeDatabase.memory(setup: (raw) {
+      raw.execute('CREATE TABLE library_books (book_id TEXT NOT NULL, '
+          'title TEXT NOT NULL, author TEXT NOT NULL, '
+          'duration_ms INTEGER NOT NULL, series_name TEXT NULL, '
+          'series_num INTEGER NULL, cover_updated_at INTEGER NULL, '
+          'updated_at INTEGER NOT NULL, PRIMARY KEY (book_id))');
+      raw.execute("INSERT INTO library_books VALUES "
+          "('b1', 'One', 'A', 1000, NULL, NULL, NULL, 1)");
+      raw.userVersion = 5;
+    }));
+    expect((await db.getLibraryBooks()).single.title, 'One');
+    await db.upsertListeningSession(ListeningSessionsCompanion.insert(
+      id: 's',
+      userId: 'u',
+      bookId: 'b1',
+      startMs: 0,
+      currentMs: 5,
+      listenedMs: 5,
+      startedAt: 1,
+      updatedAt: 2,
+    ));
+    expect((await db.unsyncedSessions('u')).single.syncedAt, 0);
+    await db.putBookMedia('b1', tracksJson: '[]', chaptersJson: '[]');
+    expect((await db.bookMediaOf('b1'))!.download, 'none');
+    expect(await db.progressMarksOf('u'), isEmpty);
+  });
 }

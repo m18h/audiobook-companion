@@ -12,6 +12,7 @@ import '../../../core/db/db_provider.dart';
 import '../../../core/diorama/diorama_api.dart';
 import '../../../core/platform/pipeline_notifications.dart';
 import '../../../core/utils/mock_flags.dart';
+import '../../player/application/playback_providers.dart';
 import '../../settings/application/settings_controller.dart';
 import 'pipeline_service.dart';
 
@@ -95,6 +96,11 @@ class ServerSync extends _$ServerSync {
         _timer?.cancel();
       },
     );
+    ref.listen(networkProvider, (before, now) {
+      if (before?.value == NetworkKind.none && now.value != before?.value) {
+        kick();
+      }
+    });
     _schedule(Duration.zero);
     return const ServerQueueState();
   }

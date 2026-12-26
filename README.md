@@ -41,12 +41,11 @@ reached stay sealed; bios are versioned per chapter so even an unlocked
 character's description never reveals what you haven't heard. Content unlocks
 in real time as you listen, with toasts (✦ *New character: Wren Halloway*).
 
-> **Status: real ABS data + persistence.** Login (JWT access/refresh with
-> refresh-on-401), library browse with authenticated covers, chapter metadata,
-> and server progress (read) are live against a real Audiobookshelf server;
-> settings persist in shared_preferences and tokens in the platform keychain.
-> Playback is still a simulated ticker (just_audio next), and companion
-> content runs on the mock dataset until the whisper/Gemini pipeline lands.
+> **Status:** library, playback and the companion pipeline are real. Books
+> stream from your server or play from a download without a connection, with
+> lock-screen and headset controls. Your place is saved on the device first
+> and synced with Audiobookshelf when it can be reached; across devices, the
+> most recent listening wins.
 > See [docs/PRD.md](docs/PRD.md) for the product spec and roadmap, and
 > [CLAUDE.md](CLAUDE.md) for the engineering guide.
 
@@ -144,7 +143,7 @@ exists), the device is permanently routed to the CPU engine instead.
 ## Roadmap
 
 1. ~~Design system, adaptive shell, all screens on mock data~~ ✅
-2. Real ABS client (login, library, covers) + real audio (just_audio / audio_service)
+2. ~~Real ABS client (login, library, covers) + real audio (just_audio / audio_service)~~ ✅
 3. Downloads, whisper.cpp transcription, Drift persistence, real job scheduler
 4. Gemini entity extraction with the rolling registry + spoiler-safe versioned bios
 5. Image generation (cover as style reference), quota ledger

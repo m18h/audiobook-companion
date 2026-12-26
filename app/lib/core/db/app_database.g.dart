@@ -3,6 +3,1309 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
+class $ListeningSessionsTable extends ListeningSessions
+    with TableInfo<$ListeningSessionsTable, ListeningSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ListeningSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
+  @override
+  late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
+    'start_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currentMsMeta = const VerificationMeta(
+    'currentMs',
+  );
+  @override
+  late final GeneratedColumn<int> currentMs = GeneratedColumn<int>(
+    'current_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _listenedMsMeta = const VerificationMeta(
+    'listenedMs',
+  );
+  @override
+  late final GeneratedColumn<int> listenedMs = GeneratedColumn<int>(
+    'listened_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<int> startedAt = GeneratedColumn<int>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<int> syncedAt = GeneratedColumn<int>(
+    'synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    bookId,
+    startMs,
+    currentMs,
+    listenedMs,
+    startedAt,
+    updatedAt,
+    syncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'listening_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ListeningSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('start_ms')) {
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startMsMeta);
+    }
+    if (data.containsKey('current_ms')) {
+      context.handle(
+        _currentMsMeta,
+        currentMs.isAcceptableOrUnknown(data['current_ms']!, _currentMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currentMsMeta);
+    }
+    if (data.containsKey('listened_ms')) {
+      context.handle(
+        _listenedMsMeta,
+        listenedMs.isAcceptableOrUnknown(data['listened_ms']!, _listenedMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listenedMsMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ListeningSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ListeningSession(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      )!,
+      currentMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_ms'],
+      )!,
+      listenedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}listened_ms'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ListeningSessionsTable createAlias(String alias) {
+    return $ListeningSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class ListeningSession extends DataClass
+    implements Insertable<ListeningSession> {
+  final String id;
+
+  /// ABS account that listened; another account never uploads it.
+  final String userId;
+  final String bookId;
+  final int startMs;
+  final int currentMs;
+  final int listenedMs;
+  final int startedAt;
+  final int updatedAt;
+
+  /// [updatedAt] of the version ABS has; behind it = still to sync.
+  final int syncedAt;
+  const ListeningSession({
+    required this.id,
+    required this.userId,
+    required this.bookId,
+    required this.startMs,
+    required this.currentMs,
+    required this.listenedMs,
+    required this.startedAt,
+    required this.updatedAt,
+    required this.syncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['book_id'] = Variable<String>(bookId);
+    map['start_ms'] = Variable<int>(startMs);
+    map['current_ms'] = Variable<int>(currentMs);
+    map['listened_ms'] = Variable<int>(listenedMs);
+    map['started_at'] = Variable<int>(startedAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    map['synced_at'] = Variable<int>(syncedAt);
+    return map;
+  }
+
+  ListeningSessionsCompanion toCompanion(bool nullToAbsent) {
+    return ListeningSessionsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      bookId: Value(bookId),
+      startMs: Value(startMs),
+      currentMs: Value(currentMs),
+      listenedMs: Value(listenedMs),
+      startedAt: Value(startedAt),
+      updatedAt: Value(updatedAt),
+      syncedAt: Value(syncedAt),
+    );
+  }
+
+  factory ListeningSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ListeningSession(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      bookId: serializer.fromJson<String>(json['bookId']),
+      startMs: serializer.fromJson<int>(json['startMs']),
+      currentMs: serializer.fromJson<int>(json['currentMs']),
+      listenedMs: serializer.fromJson<int>(json['listenedMs']),
+      startedAt: serializer.fromJson<int>(json['startedAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      syncedAt: serializer.fromJson<int>(json['syncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'bookId': serializer.toJson<String>(bookId),
+      'startMs': serializer.toJson<int>(startMs),
+      'currentMs': serializer.toJson<int>(currentMs),
+      'listenedMs': serializer.toJson<int>(listenedMs),
+      'startedAt': serializer.toJson<int>(startedAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'syncedAt': serializer.toJson<int>(syncedAt),
+    };
+  }
+
+  ListeningSession copyWith({
+    String? id,
+    String? userId,
+    String? bookId,
+    int? startMs,
+    int? currentMs,
+    int? listenedMs,
+    int? startedAt,
+    int? updatedAt,
+    int? syncedAt,
+  }) => ListeningSession(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    bookId: bookId ?? this.bookId,
+    startMs: startMs ?? this.startMs,
+    currentMs: currentMs ?? this.currentMs,
+    listenedMs: listenedMs ?? this.listenedMs,
+    startedAt: startedAt ?? this.startedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncedAt: syncedAt ?? this.syncedAt,
+  );
+  ListeningSession copyWithCompanion(ListeningSessionsCompanion data) {
+    return ListeningSession(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      startMs: data.startMs.present ? data.startMs.value : this.startMs,
+      currentMs: data.currentMs.present ? data.currentMs.value : this.currentMs,
+      listenedMs: data.listenedMs.present
+          ? data.listenedMs.value
+          : this.listenedMs,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ListeningSession(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('bookId: $bookId, ')
+          ..write('startMs: $startMs, ')
+          ..write('currentMs: $currentMs, ')
+          ..write('listenedMs: $listenedMs, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    bookId,
+    startMs,
+    currentMs,
+    listenedMs,
+    startedAt,
+    updatedAt,
+    syncedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ListeningSession &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.bookId == this.bookId &&
+          other.startMs == this.startMs &&
+          other.currentMs == this.currentMs &&
+          other.listenedMs == this.listenedMs &&
+          other.startedAt == this.startedAt &&
+          other.updatedAt == this.updatedAt &&
+          other.syncedAt == this.syncedAt);
+}
+
+class ListeningSessionsCompanion extends UpdateCompanion<ListeningSession> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> bookId;
+  final Value<int> startMs;
+  final Value<int> currentMs;
+  final Value<int> listenedMs;
+  final Value<int> startedAt;
+  final Value<int> updatedAt;
+  final Value<int> syncedAt;
+  final Value<int> rowid;
+  const ListeningSessionsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.startMs = const Value.absent(),
+    this.currentMs = const Value.absent(),
+    this.listenedMs = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ListeningSessionsCompanion.insert({
+    required String id,
+    required String userId,
+    required String bookId,
+    required int startMs,
+    required int currentMs,
+    required int listenedMs,
+    required int startedAt,
+    required int updatedAt,
+    this.syncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       bookId = Value(bookId),
+       startMs = Value(startMs),
+       currentMs = Value(currentMs),
+       listenedMs = Value(listenedMs),
+       startedAt = Value(startedAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ListeningSession> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? bookId,
+    Expression<int>? startMs,
+    Expression<int>? currentMs,
+    Expression<int>? listenedMs,
+    Expression<int>? startedAt,
+    Expression<int>? updatedAt,
+    Expression<int>? syncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (bookId != null) 'book_id': bookId,
+      if (startMs != null) 'start_ms': startMs,
+      if (currentMs != null) 'current_ms': currentMs,
+      if (listenedMs != null) 'listened_ms': listenedMs,
+      if (startedAt != null) 'started_at': startedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ListeningSessionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? bookId,
+    Value<int>? startMs,
+    Value<int>? currentMs,
+    Value<int>? listenedMs,
+    Value<int>? startedAt,
+    Value<int>? updatedAt,
+    Value<int>? syncedAt,
+    Value<int>? rowid,
+  }) {
+    return ListeningSessionsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      bookId: bookId ?? this.bookId,
+      startMs: startMs ?? this.startMs,
+      currentMs: currentMs ?? this.currentMs,
+      listenedMs: listenedMs ?? this.listenedMs,
+      startedAt: startedAt ?? this.startedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncedAt: syncedAt ?? this.syncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (startMs.present) {
+      map['start_ms'] = Variable<int>(startMs.value);
+    }
+    if (currentMs.present) {
+      map['current_ms'] = Variable<int>(currentMs.value);
+    }
+    if (listenedMs.present) {
+      map['listened_ms'] = Variable<int>(listenedMs.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<int>(startedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<int>(syncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ListeningSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('bookId: $bookId, ')
+          ..write('startMs: $startMs, ')
+          ..write('currentMs: $currentMs, ')
+          ..write('listenedMs: $listenedMs, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProgressMarksTable extends ProgressMarks
+    with TableInfo<$ProgressMarksTable, ProgressMark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProgressMarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _finishedMeta = const VerificationMeta(
+    'finished',
+  );
+  @override
+  late final GeneratedColumn<bool> finished = GeneratedColumn<bool>(
+    'finished',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("finished" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    userId,
+    bookId,
+    finished,
+    durationMs,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'progress_marks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProgressMark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('finished')) {
+      context.handle(
+        _finishedMeta,
+        finished.isAcceptableOrUnknown(data['finished']!, _finishedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_finishedMeta);
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_durationMsMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId, bookId};
+  @override
+  ProgressMark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProgressMark(
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      finished: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}finished'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProgressMarksTable createAlias(String alias) {
+    return $ProgressMarksTable(attachedDatabase, alias);
+  }
+}
+
+class ProgressMark extends DataClass implements Insertable<ProgressMark> {
+  final String userId;
+  final String bookId;
+  final bool finished;
+  final int durationMs;
+  final int updatedAt;
+  const ProgressMark({
+    required this.userId,
+    required this.bookId,
+    required this.finished,
+    required this.durationMs,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
+    map['book_id'] = Variable<String>(bookId);
+    map['finished'] = Variable<bool>(finished);
+    map['duration_ms'] = Variable<int>(durationMs);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  ProgressMarksCompanion toCompanion(bool nullToAbsent) {
+    return ProgressMarksCompanion(
+      userId: Value(userId),
+      bookId: Value(bookId),
+      finished: Value(finished),
+      durationMs: Value(durationMs),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ProgressMark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProgressMark(
+      userId: serializer.fromJson<String>(json['userId']),
+      bookId: serializer.fromJson<String>(json['bookId']),
+      finished: serializer.fromJson<bool>(json['finished']),
+      durationMs: serializer.fromJson<int>(json['durationMs']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
+      'bookId': serializer.toJson<String>(bookId),
+      'finished': serializer.toJson<bool>(finished),
+      'durationMs': serializer.toJson<int>(durationMs),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  ProgressMark copyWith({
+    String? userId,
+    String? bookId,
+    bool? finished,
+    int? durationMs,
+    int? updatedAt,
+  }) => ProgressMark(
+    userId: userId ?? this.userId,
+    bookId: bookId ?? this.bookId,
+    finished: finished ?? this.finished,
+    durationMs: durationMs ?? this.durationMs,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ProgressMark copyWithCompanion(ProgressMarksCompanion data) {
+    return ProgressMark(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      finished: data.finished.present ? data.finished.value : this.finished,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgressMark(')
+          ..write('userId: $userId, ')
+          ..write('bookId: $bookId, ')
+          ..write('finished: $finished, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(userId, bookId, finished, durationMs, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProgressMark &&
+          other.userId == this.userId &&
+          other.bookId == this.bookId &&
+          other.finished == this.finished &&
+          other.durationMs == this.durationMs &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ProgressMarksCompanion extends UpdateCompanion<ProgressMark> {
+  final Value<String> userId;
+  final Value<String> bookId;
+  final Value<bool> finished;
+  final Value<int> durationMs;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const ProgressMarksCompanion({
+    this.userId = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.finished = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProgressMarksCompanion.insert({
+    required String userId,
+    required String bookId,
+    required bool finished,
+    required int durationMs,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : userId = Value(userId),
+       bookId = Value(bookId),
+       finished = Value(finished),
+       durationMs = Value(durationMs),
+       updatedAt = Value(updatedAt);
+  static Insertable<ProgressMark> custom({
+    Expression<String>? userId,
+    Expression<String>? bookId,
+    Expression<bool>? finished,
+    Expression<int>? durationMs,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (bookId != null) 'book_id': bookId,
+      if (finished != null) 'finished': finished,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProgressMarksCompanion copyWith({
+    Value<String>? userId,
+    Value<String>? bookId,
+    Value<bool>? finished,
+    Value<int>? durationMs,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ProgressMarksCompanion(
+      userId: userId ?? this.userId,
+      bookId: bookId ?? this.bookId,
+      finished: finished ?? this.finished,
+      durationMs: durationMs ?? this.durationMs,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (finished.present) {
+      map['finished'] = Variable<bool>(finished.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgressMarksCompanion(')
+          ..write('userId: $userId, ')
+          ..write('bookId: $bookId, ')
+          ..write('finished: $finished, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BookMediaTable extends BookMedia
+    with TableInfo<$BookMediaTable, BookMediaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BookMediaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tracksJsonMeta = const VerificationMeta(
+    'tracksJson',
+  );
+  @override
+  late final GeneratedColumn<String> tracksJson = GeneratedColumn<String>(
+    'tracks_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chaptersJsonMeta = const VerificationMeta(
+    'chaptersJson',
+  );
+  @override
+  late final GeneratedColumn<String> chaptersJson = GeneratedColumn<String>(
+    'chapters_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _downloadMeta = const VerificationMeta(
+    'download',
+  );
+  @override
+  late final GeneratedColumn<String> download = GeneratedColumn<String>(
+    'download',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    tracksJson,
+    chaptersJson,
+    download,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'book_media';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BookMediaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('tracks_json')) {
+      context.handle(
+        _tracksJsonMeta,
+        tracksJson.isAcceptableOrUnknown(data['tracks_json']!, _tracksJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tracksJsonMeta);
+    }
+    if (data.containsKey('chapters_json')) {
+      context.handle(
+        _chaptersJsonMeta,
+        chaptersJson.isAcceptableOrUnknown(
+          data['chapters_json']!,
+          _chaptersJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_chaptersJsonMeta);
+    }
+    if (data.containsKey('download')) {
+      context.handle(
+        _downloadMeta,
+        download.isAcceptableOrUnknown(data['download']!, _downloadMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId};
+  @override
+  BookMediaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BookMediaRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      tracksJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracks_json'],
+      )!,
+      chaptersJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapters_json'],
+      )!,
+      download: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}download'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BookMediaTable createAlias(String alias) {
+    return $BookMediaTable(attachedDatabase, alias);
+  }
+}
+
+class BookMediaRow extends DataClass implements Insertable<BookMediaRow> {
+  final String bookId;
+  final String tracksJson;
+  final String chaptersJson;
+
+  /// none|wanted|done — `wanted` survives a restart and resumes.
+  final String download;
+  final int updatedAt;
+  const BookMediaRow({
+    required this.bookId,
+    required this.tracksJson,
+    required this.chaptersJson,
+    required this.download,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['tracks_json'] = Variable<String>(tracksJson);
+    map['chapters_json'] = Variable<String>(chaptersJson);
+    map['download'] = Variable<String>(download);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  BookMediaCompanion toCompanion(bool nullToAbsent) {
+    return BookMediaCompanion(
+      bookId: Value(bookId),
+      tracksJson: Value(tracksJson),
+      chaptersJson: Value(chaptersJson),
+      download: Value(download),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory BookMediaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BookMediaRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      tracksJson: serializer.fromJson<String>(json['tracksJson']),
+      chaptersJson: serializer.fromJson<String>(json['chaptersJson']),
+      download: serializer.fromJson<String>(json['download']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'tracksJson': serializer.toJson<String>(tracksJson),
+      'chaptersJson': serializer.toJson<String>(chaptersJson),
+      'download': serializer.toJson<String>(download),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  BookMediaRow copyWith({
+    String? bookId,
+    String? tracksJson,
+    String? chaptersJson,
+    String? download,
+    int? updatedAt,
+  }) => BookMediaRow(
+    bookId: bookId ?? this.bookId,
+    tracksJson: tracksJson ?? this.tracksJson,
+    chaptersJson: chaptersJson ?? this.chaptersJson,
+    download: download ?? this.download,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  BookMediaRow copyWithCompanion(BookMediaCompanion data) {
+    return BookMediaRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      tracksJson: data.tracksJson.present
+          ? data.tracksJson.value
+          : this.tracksJson,
+      chaptersJson: data.chaptersJson.present
+          ? data.chaptersJson.value
+          : this.chaptersJson,
+      download: data.download.present ? data.download.value : this.download,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookMediaRow(')
+          ..write('bookId: $bookId, ')
+          ..write('tracksJson: $tracksJson, ')
+          ..write('chaptersJson: $chaptersJson, ')
+          ..write('download: $download, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(bookId, tracksJson, chaptersJson, download, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BookMediaRow &&
+          other.bookId == this.bookId &&
+          other.tracksJson == this.tracksJson &&
+          other.chaptersJson == this.chaptersJson &&
+          other.download == this.download &&
+          other.updatedAt == this.updatedAt);
+}
+
+class BookMediaCompanion extends UpdateCompanion<BookMediaRow> {
+  final Value<String> bookId;
+  final Value<String> tracksJson;
+  final Value<String> chaptersJson;
+  final Value<String> download;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const BookMediaCompanion({
+    this.bookId = const Value.absent(),
+    this.tracksJson = const Value.absent(),
+    this.chaptersJson = const Value.absent(),
+    this.download = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BookMediaCompanion.insert({
+    required String bookId,
+    required String tracksJson,
+    required String chaptersJson,
+    this.download = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       tracksJson = Value(tracksJson),
+       chaptersJson = Value(chaptersJson),
+       updatedAt = Value(updatedAt);
+  static Insertable<BookMediaRow> custom({
+    Expression<String>? bookId,
+    Expression<String>? tracksJson,
+    Expression<String>? chaptersJson,
+    Expression<String>? download,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (tracksJson != null) 'tracks_json': tracksJson,
+      if (chaptersJson != null) 'chapters_json': chaptersJson,
+      if (download != null) 'download': download,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BookMediaCompanion copyWith({
+    Value<String>? bookId,
+    Value<String>? tracksJson,
+    Value<String>? chaptersJson,
+    Value<String>? download,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return BookMediaCompanion(
+      bookId: bookId ?? this.bookId,
+      tracksJson: tracksJson ?? this.tracksJson,
+      chaptersJson: chaptersJson ?? this.chaptersJson,
+      download: download ?? this.download,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (tracksJson.present) {
+      map['tracks_json'] = Variable<String>(tracksJson.value);
+    }
+    if (chaptersJson.present) {
+      map['chapters_json'] = Variable<String>(chaptersJson.value);
+    }
+    if (download.present) {
+      map['download'] = Variable<String>(download.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookMediaCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('tracksJson: $tracksJson, ')
+          ..write('chaptersJson: $chaptersJson, ')
+          ..write('download: $download, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CompanionBooksTable extends CompanionBooks
     with TableInfo<$CompanionBooksTable, CompanionBook> {
   @override
@@ -3855,6 +5158,10 @@ class ImageAssetsCompanion extends UpdateCompanion<ImageAsset> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $ListeningSessionsTable listeningSessions =
+      $ListeningSessionsTable(this);
+  late final $ProgressMarksTable progressMarks = $ProgressMarksTable(this);
+  late final $BookMediaTable bookMedia = $BookMediaTable(this);
   late final $CompanionBooksTable companionBooks = $CompanionBooksTable(this);
   late final $BookChaptersTable bookChapters = $BookChaptersTable(this);
   late final $TranscriptSegmentsTable transcriptSegments =
@@ -3870,6 +5177,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    listeningSessions,
+    progressMarks,
+    bookMedia,
     companionBooks,
     bookChapters,
     transcriptSegments,
@@ -3881,6 +5191,728 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
+typedef $$ListeningSessionsTableCreateCompanionBuilder =
+    ListeningSessionsCompanion Function({
+      required String id,
+      required String userId,
+      required String bookId,
+      required int startMs,
+      required int currentMs,
+      required int listenedMs,
+      required int startedAt,
+      required int updatedAt,
+      Value<int> syncedAt,
+      Value<int> rowid,
+    });
+typedef $$ListeningSessionsTableUpdateCompanionBuilder =
+    ListeningSessionsCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> bookId,
+      Value<int> startMs,
+      Value<int> currentMs,
+      Value<int> listenedMs,
+      Value<int> startedAt,
+      Value<int> updatedAt,
+      Value<int> syncedAt,
+      Value<int> rowid,
+    });
+
+class $$ListeningSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $ListeningSessionsTable> {
+  $$ListeningSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentMs => $composableBuilder(
+    column: $table.currentMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get listenedMs => $composableBuilder(
+    column: $table.listenedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ListeningSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ListeningSessionsTable> {
+  $$ListeningSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get currentMs => $composableBuilder(
+    column: $table.currentMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get listenedMs => $composableBuilder(
+    column: $table.listenedMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ListeningSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ListeningSessionsTable> {
+  $$ListeningSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+
+  GeneratedColumn<int> get startMs =>
+      $composableBuilder(column: $table.startMs, builder: (column) => column);
+
+  GeneratedColumn<int> get currentMs =>
+      $composableBuilder(column: $table.currentMs, builder: (column) => column);
+
+  GeneratedColumn<int> get listenedMs => $composableBuilder(
+    column: $table.listenedMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+}
+
+class $$ListeningSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ListeningSessionsTable,
+          ListeningSession,
+          $$ListeningSessionsTableFilterComposer,
+          $$ListeningSessionsTableOrderingComposer,
+          $$ListeningSessionsTableAnnotationComposer,
+          $$ListeningSessionsTableCreateCompanionBuilder,
+          $$ListeningSessionsTableUpdateCompanionBuilder,
+          (
+            ListeningSession,
+            BaseReferences<
+              _$AppDatabase,
+              $ListeningSessionsTable,
+              ListeningSession
+            >,
+          ),
+          ListeningSession,
+          PrefetchHooks Function()
+        > {
+  $$ListeningSessionsTableTableManager(
+    _$AppDatabase db,
+    $ListeningSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ListeningSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ListeningSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ListeningSessionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
+                Value<int> startMs = const Value.absent(),
+                Value<int> currentMs = const Value.absent(),
+                Value<int> listenedMs = const Value.absent(),
+                Value<int> startedAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> syncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ListeningSessionsCompanion(
+                id: id,
+                userId: userId,
+                bookId: bookId,
+                startMs: startMs,
+                currentMs: currentMs,
+                listenedMs: listenedMs,
+                startedAt: startedAt,
+                updatedAt: updatedAt,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                required String bookId,
+                required int startMs,
+                required int currentMs,
+                required int listenedMs,
+                required int startedAt,
+                required int updatedAt,
+                Value<int> syncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ListeningSessionsCompanion.insert(
+                id: id,
+                userId: userId,
+                bookId: bookId,
+                startMs: startMs,
+                currentMs: currentMs,
+                listenedMs: listenedMs,
+                startedAt: startedAt,
+                updatedAt: updatedAt,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ListeningSessionsTable, ListeningSession>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ListeningSessionsTable,
+                    ListeningSession
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ListeningSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ListeningSessionsTable,
+      ListeningSession,
+      $$ListeningSessionsTableFilterComposer,
+      $$ListeningSessionsTableOrderingComposer,
+      $$ListeningSessionsTableAnnotationComposer,
+      $$ListeningSessionsTableCreateCompanionBuilder,
+      $$ListeningSessionsTableUpdateCompanionBuilder,
+      (
+        ListeningSession,
+        BaseReferences<
+          _$AppDatabase,
+          $ListeningSessionsTable,
+          ListeningSession
+        >,
+      ),
+      ListeningSession,
+      PrefetchHooks Function()
+    >;
+typedef $$ProgressMarksTableCreateCompanionBuilder =
+    ProgressMarksCompanion Function({
+      required String userId,
+      required String bookId,
+      required bool finished,
+      required int durationMs,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ProgressMarksTableUpdateCompanionBuilder =
+    ProgressMarksCompanion Function({
+      Value<String> userId,
+      Value<String> bookId,
+      Value<bool> finished,
+      Value<int> durationMs,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$ProgressMarksTableFilterComposer
+    extends Composer<_$AppDatabase, $ProgressMarksTable> {
+  $$ProgressMarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get finished => $composableBuilder(
+    column: $table.finished,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProgressMarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProgressMarksTable> {
+  $$ProgressMarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get finished => $composableBuilder(
+    column: $table.finished,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProgressMarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProgressMarksTable> {
+  $$ProgressMarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+
+  GeneratedColumn<bool> get finished =>
+      $composableBuilder(column: $table.finished, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ProgressMarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProgressMarksTable,
+          ProgressMark,
+          $$ProgressMarksTableFilterComposer,
+          $$ProgressMarksTableOrderingComposer,
+          $$ProgressMarksTableAnnotationComposer,
+          $$ProgressMarksTableCreateCompanionBuilder,
+          $$ProgressMarksTableUpdateCompanionBuilder,
+          (
+            ProgressMark,
+            BaseReferences<_$AppDatabase, $ProgressMarksTable, ProgressMark>,
+          ),
+          ProgressMark,
+          PrefetchHooks Function()
+        > {
+  $$ProgressMarksTableTableManager(_$AppDatabase db, $ProgressMarksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProgressMarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProgressMarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProgressMarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> userId = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
+                Value<bool> finished = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProgressMarksCompanion(
+                userId: userId,
+                bookId: bookId,
+                finished: finished,
+                durationMs: durationMs,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String userId,
+                required String bookId,
+                required bool finished,
+                required int durationMs,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ProgressMarksCompanion.insert(
+                userId: userId,
+                bookId: bookId,
+                finished: finished,
+                durationMs: durationMs,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProgressMarksTable, ProgressMark>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProgressMarksTable,
+                    ProgressMark
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProgressMarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProgressMarksTable,
+      ProgressMark,
+      $$ProgressMarksTableFilterComposer,
+      $$ProgressMarksTableOrderingComposer,
+      $$ProgressMarksTableAnnotationComposer,
+      $$ProgressMarksTableCreateCompanionBuilder,
+      $$ProgressMarksTableUpdateCompanionBuilder,
+      (
+        ProgressMark,
+        BaseReferences<_$AppDatabase, $ProgressMarksTable, ProgressMark>,
+      ),
+      ProgressMark,
+      PrefetchHooks Function()
+    >;
+typedef $$BookMediaTableCreateCompanionBuilder = BookMediaCompanion Function({
+  required String bookId,
+  required String tracksJson,
+  required String chaptersJson,
+  Value<String> download,
+  required int updatedAt,
+  Value<int> rowid,
+});
+typedef $$BookMediaTableUpdateCompanionBuilder = BookMediaCompanion Function({
+  Value<String> bookId,
+  Value<String> tracksJson,
+  Value<String> chaptersJson,
+  Value<String> download,
+  Value<int> updatedAt,
+  Value<int> rowid,
+});
+
+class $$BookMediaTableFilterComposer
+    extends Composer<_$AppDatabase, $BookMediaTable> {
+  $$BookMediaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tracksJson => $composableBuilder(
+    column: $table.tracksJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chaptersJson => $composableBuilder(
+    column: $table.chaptersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get download => $composableBuilder(
+    column: $table.download,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BookMediaTableOrderingComposer
+    extends Composer<_$AppDatabase, $BookMediaTable> {
+  $$BookMediaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tracksJson => $composableBuilder(
+    column: $table.tracksJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chaptersJson => $composableBuilder(
+    column: $table.chaptersJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get download => $composableBuilder(
+    column: $table.download,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BookMediaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BookMediaTable> {
+  $$BookMediaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+
+  GeneratedColumn<String> get tracksJson => $composableBuilder(
+    column: $table.tracksJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chaptersJson => $composableBuilder(
+    column: $table.chaptersJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get download =>
+      $composableBuilder(column: $table.download, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$BookMediaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BookMediaTable,
+          BookMediaRow,
+          $$BookMediaTableFilterComposer,
+          $$BookMediaTableOrderingComposer,
+          $$BookMediaTableAnnotationComposer,
+          $$BookMediaTableCreateCompanionBuilder,
+          $$BookMediaTableUpdateCompanionBuilder,
+          (
+            BookMediaRow,
+            BaseReferences<_$AppDatabase, $BookMediaTable, BookMediaRow>,
+          ),
+          BookMediaRow,
+          PrefetchHooks Function()
+        > {
+  $$BookMediaTableTableManager(_$AppDatabase db, $BookMediaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BookMediaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BookMediaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BookMediaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<String> tracksJson = const Value.absent(),
+                Value<String> chaptersJson = const Value.absent(),
+                Value<String> download = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookMediaCompanion(
+                bookId: bookId,
+                tracksJson: tracksJson,
+                chaptersJson: chaptersJson,
+                download: download,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required String tracksJson,
+                required String chaptersJson,
+                Value<String> download = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => BookMediaCompanion.insert(
+                bookId: bookId,
+                tracksJson: tracksJson,
+                chaptersJson: chaptersJson,
+                download: download,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BookMediaTable, BookMediaRow>(table),
+                  BaseReferences<_$AppDatabase, $BookMediaTable, BookMediaRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BookMediaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BookMediaTable,
+      BookMediaRow,
+      $$BookMediaTableFilterComposer,
+      $$BookMediaTableOrderingComposer,
+      $$BookMediaTableAnnotationComposer,
+      $$BookMediaTableCreateCompanionBuilder,
+      $$BookMediaTableUpdateCompanionBuilder,
+      (
+        BookMediaRow,
+        BaseReferences<_$AppDatabase, $BookMediaTable, BookMediaRow>,
+      ),
+      BookMediaRow,
+      PrefetchHooks Function()
+    >;
 typedef $$CompanionBooksTableCreateCompanionBuilder =
     CompanionBooksCompanion Function({
       required String bookId,
@@ -5940,6 +7972,12 @@ typedef $$ImageAssetsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$ListeningSessionsTableTableManager get listeningSessions =>
+      $$ListeningSessionsTableTableManager(_db, _db.listeningSessions);
+  $$ProgressMarksTableTableManager get progressMarks =>
+      $$ProgressMarksTableTableManager(_db, _db.progressMarks);
+  $$BookMediaTableTableManager get bookMedia =>
+      $$BookMediaTableTableManager(_db, _db.bookMedia);
   $$CompanionBooksTableTableManager get companionBooks =>
       $$CompanionBooksTableTableManager(_db, _db.companionBooks);
   $$BookChaptersTableTableManager get bookChapters =>

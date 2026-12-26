@@ -9,6 +9,7 @@ import 'package:diorama/core/db/db_provider.dart';
 import 'package:diorama/core/diorama/diorama_api.dart';
 import 'package:diorama/core/storage/secure_store.dart';
 import 'package:diorama/features/connect/application/connect_service.dart';
+import 'package:diorama/features/player/application/playback_providers.dart';
 import 'package:diorama/features/settings/application/settings_controller.dart';
 import 'package:diorama/features/settings/domain/app_settings.dart';
 import 'package:drift/native.dart';
@@ -58,6 +59,7 @@ Future<ProviderContainer> _container(
     initialTokensProvider.overrideWithValue(tokens),
     secureStoreProvider.overrideWithValue(_MemoryStore()),
     appDatabaseProvider.overrideWithValue(db),
+    networkProvider.overrideWith((ref) => Stream.value(NetworkKind.unmetered)),
   ]);
   addTearDown(() async {
     c.dispose();

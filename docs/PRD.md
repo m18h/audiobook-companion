@@ -163,7 +163,7 @@ Local DB: **Drift** (SQLite). IDs are client-generated UUIDs; every row carries 
 
 **Core invariants:**
 - **Spoiler gate:** `unlocked(t) = !spoilerProtection || t ≤ furthest_position_ms`. Enforced in the repository layer — widgets can never query sealed data.
-- **Progress is monotonic:** `furthest_position = max(local furthest, ABS server position)`; scrubbing backward never re-seals content. Current position syncs both ways with ABS (session sync while streaming, progress PATCH otherwise).
+- **Progress is monotonic:** `furthest_position = max(local furthest, ABS server position)`; scrubbing backward never re-seals content. Current position syncs both ways with ABS, offline-first: every listen is a local session pushed when ABS can be reached, and the most recent listening on any device wins.
 - **Summaries, descriptions and all art wait for the end of their chapter:** they are made from the whole chapter, so UI shows a summary, chapter art, portraits, place art, and the entity version with the greatest `as_of_chapter`, only for chapters heard to the end. Only name and role unlock at first-heard.
 
 ---
@@ -271,7 +271,7 @@ Add book → tap play: **streaming starts in seconds.** In parallel: file 1 down
 
 Same paths in both modes: the Diorama server proxies `/login`, `/auth/*` and `/api/*` to ABS; its own routes are under `/diorama/` (`server/API.md`).
 
-`POST /login` (→ user + token) · `GET /api/libraries` · `GET /api/libraries/{id}/items` (paginated, series) · `GET /api/items/{id}?expanded=1` (→ chapters[], audioFiles[], metadata) · `GET /api/items/{id}/cover` · `POST /api/items/{id}/play` (→ session + stream URLs) · `POST /api/session/{id}/sync` (streaming progress) · `GET/PATCH /api/me/progress/{itemId}` · `GET /api/items/{id}/file/{fileId}` (download). Single server, single library selection in v1; multi-server later.
+`POST /login` (→ user + token) · `GET /api/libraries` · `GET /api/libraries/{id}/items` (paginated, series) · `GET /api/items/{id}?expanded=1` (→ chapters[], audioFiles[], metadata) · `GET /api/items/{id}/cover` · `POST /api/session/local-all` (listening, on- and offline) · `GET/PATCH /api/me/progress/{itemId}` · `GET /api/items/{id}/file/{fileId}` (stream and download). Single server, single library selection in v1; multi-server later.
 
 ---
 
