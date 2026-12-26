@@ -161,8 +161,7 @@ Later: PocketBase backend (subscriptions/payments tracking only), web.
 
 ## License
 
-Copyright © 2026 Michael K. Essandoh. All rights reserved for now: the code is
-public to read, but no license to use or redistribute it has been granted yet.
-Bundled third-party work keeps its own license, see [licenses/](licenses/).
+[Apache-2.0](LICENSE) © 2026 Michael K. Essandoh. Bundled third-party work keeps
+its own license, see [licenses/](licenses/).
 
 Not affiliated with Audiobookshelf.
