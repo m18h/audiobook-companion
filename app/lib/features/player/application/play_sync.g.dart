@@ -87,7 +87,7 @@ final class PlaySyncProvider extends $NotifierProvider<PlaySync, void> {
   }
 }
 
-String _$playSyncHash() => r'56a0423f7e7f15489ecd825d74e4e920a12bb909';
+String _$playSyncHash() => r'969651d8173c39daccdebfabc0c1918ff19a2266';
 
 /// Offline-first listening sync. Everything is written to this device first
 /// and handed to ABS when it can be reached; ABS keeps whichever listening

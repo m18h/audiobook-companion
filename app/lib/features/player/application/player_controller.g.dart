@@ -47,7 +47,7 @@ final class PlayerControllerProvider
   }
 }
 
-String _$playerControllerHash() => r'98834f17a46dbfab5f216a84873dac9469d1baf6';
+String _$playerControllerHash() => r'261132daa1a899ee7361385a062c7658965ca724';
 
 /// What is playing and where. Owns the rules around the engine: sleep timer,
 /// recording what was heard, unlocks, and recovering a lost stream.

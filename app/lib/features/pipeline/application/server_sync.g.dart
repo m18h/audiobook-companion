@@ -71,7 +71,7 @@ final class ServerSyncProvider
   }
 }
 
-String _$serverSyncHash() => r'6f1bb7c2f557a2b2ab5eeb8f688b8e81679eae54';
+String _$serverSyncHash() => r'dd1b3bea5f2eac30b0fd8f684b3c44fd90c192a9';
 
 /// Mirrors the Diorama server into Drift so every existing reactive query
 /// (queue, badges, entities, art) works unchanged: server books land as

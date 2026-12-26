@@ -88,7 +88,7 @@ final class LibrarySyncProvider extends $NotifierProvider<LibrarySync, bool> {
   }
 }
 
-String _$librarySyncHash() => r'38b672df8b680f8a6ebac791e7db547d7eba1810';
+String _$librarySyncHash() => r'16081739733c3a10c1d05ea511b73c9f855224d0';
 
 /// Syncs the ABS library listing into the local cache. State is the
 /// "syncing" flag (drives pull-to-refresh / future UI).
@@ -370,7 +370,7 @@ final class ChaptersOfProvider
   }
 }
 
-String _$chaptersOfHash() => r'575b9c96cfa205d178dc611f9533bcfa74cc7b03';
+String _$chaptersOfHash() => r'0f30232cc21addf3d105f9dbab52848422fad9ff';
 
 /// Real books read chapters DB-first (processed rows carry Gemini summaries
 /// and update live); ABS metadata is the fallback before processing, and what
