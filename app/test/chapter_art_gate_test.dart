@@ -31,7 +31,8 @@ void main() {
     for (final (kind, target, ch) in [
       ('chapterArt', 'ch0', 0),
       ('chapterArt', 'ch1', 1),
-      ('portrait', 'wren', 1),
+      ('portrait', 'wren', 0),
+      ('placeArt', 'pier', 1),
     ]) {
       await db.upsertImageAsset(ImageAssetsCompanion.insert(
         id: target,
@@ -68,16 +69,16 @@ void main() {
     return seen.last;
   }
 
-  test('chapter art waits for the end of its chapter, portraits do not',
-      () async {
-    expect(await artAt(300000), {'portrait/wren/0'});
-    expect(await artAt(900000), {'chapterArt/ch0/0', 'portrait/wren/0'});
-    expect(await artAt(1200000),
-        {'chapterArt/ch0/0', 'chapterArt/ch1/0', 'portrait/wren/0'});
+  const first = {'chapterArt/ch0/0', 'portrait/wren/0'};
+  const all = {...first, 'chapterArt/ch1/0', 'placeArt/pier/0'};
+
+  test('all art waits for the end of its chapter', () async {
+    expect(await artAt(300000), isEmpty);
+    expect(await artAt(900000), first);
+    expect(await artAt(1200000), all);
   });
 
   test('without spoiler protection all art shows', () async {
-    expect(await artAt(0, protect: false),
-        {'chapterArt/ch0/0', 'chapterArt/ch1/0', 'portrait/wren/0'});
+    expect(await artAt(0, protect: false), all);
   });
 }

@@ -24,8 +24,9 @@ String _slot(String kind, String targetId, int variantIndex) =>
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
 ///
-/// Chapter art shows a key scene, so it is left out until its chapter is
-/// finished.
+/// All art is drawn from what is known at the end of its chapter (a
+/// portrait: the chapter that introduces them), so it is left out until that
+/// chapter is finished.
 @riverpod
 Stream<Map<String, String>> bookArtPaths(Ref ref, String bookId) {
   if (mockSignedIn) return Stream.value(const {});
@@ -33,13 +34,12 @@ Stream<Map<String, String>> bookArtPaths(Ref ref, String bookId) {
   final revealed = ref.watch(revealedChapterProvider(bookId));
   return ref.watch(appDatabaseProvider).watchImageAssets(bookId).map((rows) => {
         for (final r in rows)
-          if (r.kind == ImageKind.chapterArt.name && r.chapterIdx > revealed)
-            ...const <String, String>{}
-          else if (r.filePath.isNotEmpty)
-            _slot(r.kind, r.targetId, r.variantIndex): r.filePath
-          else if (server != null)
-            _slot(r.kind, r.targetId, r.variantIndex):
-                server.imageUrl(bookId, r.id),
+          if (r.chapterIdx <= revealed)
+            if (r.filePath.isNotEmpty)
+              _slot(r.kind, r.targetId, r.variantIndex): r.filePath
+            else if (server != null)
+              _slot(r.kind, r.targetId, r.variantIndex):
+                  server.imageUrl(bookId, r.id),
       });
 }
 

@@ -28,9 +28,9 @@ Per book, `companion_books.processor` (`local`|`server`) says where it ran.
 Two load-bearing ideas govern everything:
 
 1. **The spoiler invariant:** `unlocked(t) = !spoilerProtection || t ≤ furthest_position_ms`.
-   Chapter summaries, chapter art and entity descriptions are made from a whole chapter, so
-   their `t` is that chapter's END (`revealedChapterIdx`); name, role and portrait unlock at
-   first-heard.
+   Chapter summaries, entity descriptions and ALL art (portraits and places too) are made from
+   a whole chapter, so their `t` is that chapter's END (`revealedChapterIdx`); only name and
+   role unlock at first-heard.
    Companion content beyond the listener's furthest position is *sealed* — enforced in the
    repository layer, never in widgets.
 2. **The playhead is the scheduler:** processing is a per-chapter job DAG that stays ~2 chapters

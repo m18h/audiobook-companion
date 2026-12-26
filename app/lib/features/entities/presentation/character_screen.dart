@@ -122,7 +122,7 @@ class CharacterScreen extends ConsumerWidget {
             ] else if (detail.descriptionSealed) ...[
               const SizedBox(height: 14),
               Text(
-                  'Their description unlocks when you finish '
+                  'More about them unlocks when you finish '
                   'Ch. ${e.firstChapterIdx + 1}.',
                   style: neo.body(14, color: neo.muted, height: 1.45)),
             ],

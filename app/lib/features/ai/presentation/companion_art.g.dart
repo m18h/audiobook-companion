@@ -13,8 +13,9 @@ part of 'companion_art.dart';
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
 ///
-/// Chapter art shows a key scene, so it is left out until its chapter is
-/// finished.
+/// All art is drawn from what is known at the end of its chapter (a
+/// portrait: the chapter that introduces them), so it is left out until that
+/// chapter is finished.
 
 @ProviderFor(bookArtPaths)
 final bookArtPathsProvider = BookArtPathsFamily._();
@@ -24,8 +25,9 @@ final bookArtPathsProvider = BookArtPathsFamily._();
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
 ///
-/// Chapter art shows a key scene, so it is left out until its chapter is
-/// finished.
+/// All art is drawn from what is known at the end of its chapter (a
+/// portrait: the chapter that introduces them), so it is left out until that
+/// chapter is finished.
 
 final class BookArtPathsProvider
     extends
@@ -42,8 +44,9 @@ final class BookArtPathsProvider
   /// an empty path). One stream for the whole book so a screen full of
   /// portraits doesn't open a query each.
   ///
-  /// Chapter art shows a key scene, so it is left out until its chapter is
-  /// finished.
+  /// All art is drawn from what is known at the end of its chapter (a
+  /// portrait: the chapter that introduces them), so it is left out until that
+  /// chapter is finished.
   BookArtPathsProvider._({
     required BookArtPathsFamily super.from,
     required String super.argument,
@@ -88,15 +91,16 @@ final class BookArtPathsProvider
   }
 }
 
-String _$bookArtPathsHash() => r'e1ed22e0cc34e15d704b633fb223906d240a5b69';
+String _$bookArtPathsHash() => r'063186477eb139d013aabe15e722c3c1d526c6c4';
 
 /// slot → image location for every generated image of a book: a file path
 /// for on-device art, an `http(s)` URL for server art (rows mirrored with
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
 ///
-/// Chapter art shows a key scene, so it is left out until its chapter is
-/// finished.
+/// All art is drawn from what is known at the end of its chapter (a
+/// portrait: the chapter that introduces them), so it is left out until that
+/// chapter is finished.
 
 final class BookArtPathsFamily extends $Family
     with $FunctionalFamilyOverride<Stream<Map<String, String>>, String> {
@@ -114,8 +118,9 @@ final class BookArtPathsFamily extends $Family
   /// an empty path). One stream for the whole book so a screen full of
   /// portraits doesn't open a query each.
   ///
-  /// Chapter art shows a key scene, so it is left out until its chapter is
-  /// finished.
+  /// All art is drawn from what is known at the end of its chapter (a
+  /// portrait: the chapter that introduces them), so it is left out until that
+  /// chapter is finished.
 
   BookArtPathsProvider call(String bookId) =>
       BookArtPathsProvider._(argument: bookId, from: this);

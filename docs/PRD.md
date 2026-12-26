@@ -69,14 +69,14 @@ Skippable: users can decline the companion setup and use the app as a player; on
 - Hero: cover, title, author, series chip, duration, Resume button.
 - **Spoiler scrubber:** the signature waveform strip (48 bars phone / 96 tablet) with a draggable accent playhead over the *furthest-listened* position. Caption: *"Drag the line — anything past it stays sealed until you hear it."* (or *"Spoiler protection is off — everything is visible."*). Scrubbing forward is a deliberate act of self-spoiling and advances `furthest_position`.
 - **Three tabs:**
-  - **Characters** — art-card grid; unlocked cards show portrait, name, role. Locked: dashed border, `?`, "Meet in Ch. n." Art not yet generated: halftone placeholder + "drawing…".
+  - **Characters** — art-card grid; unlocked cards show name and role, plus the portrait once the chapter that introduces them is finished. Locked: dashed border, `?`, "Meet in Ch. n." Art not yet generated: halftone placeholder + "drawing…".
   - **Chapters** — rows with chapter-art thumb, `CH. NN` mono tag, title, badge (`NOW` current, `✓` finished). Locked rows: "Unlocks at HH:MM:SS."
   - **Places** — landscape art cards, "First seen Ch. n." Locked: collapsed dashed strip, "A place you'll reach in Ch. n."
 
 ### 3.5 Character page
 
 - 4:5 portrait (slight tilt, per design system), name, "`{role} · first heard Ch. n, HH:MM:SS`".
-- **Versioned description:** the bio shown is the newest version whose `as_of_chapter ≤` the last chapter heard to its end — it visibly evolves as the user listens (§6.6). Before that: "Their description unlocks when you finish Ch. n."
+- **Versioned description:** the bio shown is the newest version whose `as_of_chapter ≤` the last chapter heard to its end — it visibly evolves as the user listens (§6.6). Before that: "More about them unlocks when you finish Ch. n."
 - **Appears in:** chip list of unlocked chapters + a dashed "+ later, sealed" chip when more exist.
 - **Other looks:** 3 alternate portraits (3:4), generated lazily (§6.7) — "drawing…" placeholders until ready, with an on-demand generate affordance.
 
@@ -164,7 +164,7 @@ Local DB: **Drift** (SQLite). IDs are client-generated UUIDs; every row carries 
 **Core invariants:**
 - **Spoiler gate:** `unlocked(t) = !spoilerProtection || t ≤ furthest_position_ms`. Enforced in the repository layer — widgets can never query sealed data.
 - **Progress is monotonic:** `furthest_position = max(local furthest, ABS server position)`; scrubbing backward never re-seals content. Current position syncs both ways with ABS (session sync while streaming, progress PATCH otherwise).
-- **Summaries, chapter art and descriptions wait for the end of their chapter:** they are made from the whole chapter, so UI shows a summary, its art, and the entity version with the greatest `as_of_chapter`, only for chapters heard to the end. Name, role and portrait unlock at first-heard.
+- **Summaries, descriptions and all art wait for the end of their chapter:** they are made from the whole chapter, so UI shows a summary, chapter art, portraits, place art, and the entity version with the greatest `as_of_chapter`, only for chapters heard to the end. Only name and role unlock at first-heard.
 
 ---
 
