@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/settings/application/settings_controller.dart';
+import '../abs/abs_api.dart';
 import '../abs/abs_http.dart';
 
 part 'diorama_api.g.dart';
 
 /// The server could not be reached (network, timeout, or a 502/503/504
-/// from it or a proxy) — the cue for on-device fallback.
+/// from it or a proxy).
 class DioramaUnreachable implements Exception {
   const DioramaUnreachable(this.message);
 
@@ -27,18 +28,6 @@ class DioramaApiException implements Exception {
 
   @override
   String toString() => 'DioramaApiException($statusCode): $message';
-}
-
-class DioramaHealth {
-  const DioramaHealth({
-    required this.version,
-    required this.transcriber,
-    required this.geminiConfigured,
-  });
-
-  final String version;
-  final String transcriber;
-  final bool geminiConfigured;
 }
 
 class ServerJob {
@@ -121,30 +110,32 @@ class CompanionDelta {
   final List<Map<String, dynamic>> images;
 }
 
-/// Thin REST client for the self-hosted Diorama server (contract:
-/// server/API.md). Authenticates with the user's ABS token via
-/// [AbsAuthInterceptor].
+/// Thin REST client for the Diorama server's own routes (contract:
+/// server/API.md). Pass the authed [absDio]: the user's ABS token is the
+/// only credential.
 class DioramaApi {
   DioramaApi(this._dio, this.baseUrl);
 
   final Dio _dio;
   final String baseUrl;
 
-  /// Unauthenticated reachability probe (also used to vet a URL before
-  /// saving it).
-  static Future<DioramaHealth> probe(String baseUrl) async {
+  /// Whether [baseUrl] is a Diorama server, as opposed to an ABS server
+  /// (unauthenticated; pass a plain dio). Throws [AbsApiException] when
+  /// nothing usable answers, so an outage is never mistaken for "it's ABS".
+  static Future<bool> detect(Dio dio, String baseUrl) async {
     try {
-      final res = await plainDio().get<Map<String, dynamic>>('$baseUrl/healthz');
-      return _health(_body(res.data));
+      final res = await dio.get<dynamic>('$baseUrl/healthz');
+      final data = res.data;
+      return data is Map && data['app'] == 'diorama';
     } on DioException catch (e) {
-      throw _map(e);
+      final code = e.response?.statusCode;
+      if (code == null || code >= 500) throw mapDioError(e);
+      return false;
     }
   }
 
-  Future<DioramaHealth> health() => probe(baseUrl);
-
   Future<ServerStatus> status() async {
-    final m = await _get('/api/status');
+    final m = await _get('/diorama/status');
     return ServerStatus(
       paused: _bool(m, 'paused'),
       activity: _strOrNull(m, 'activity'),
@@ -155,23 +146,26 @@ class DioramaApi {
   }
 
   Future<ServerBook> process(String bookId, {required String artStyle}) async =>
-      _book(await _post('/api/books/${Uri.encodeComponent(bookId)}/process',
+      _book(await _post('/diorama/books/${Uri.encodeComponent(bookId)}/process',
           {'artStyle': artStyle}));
 
   /// [scope] is `all` (wipe + re-run) or `images` (redraw art only).
   Future<ServerBook> reprocess(String bookId,
           {required String scope, required String artStyle}) async =>
-      _book(await _post('/api/books/${Uri.encodeComponent(bookId)}/reprocess',
+      _book(await _post(
+          '/diorama/books/${Uri.encodeComponent(bookId)}/reprocess',
           {'scope': scope, 'artStyle': artStyle}));
 
   Future<bool> setPaused(bool paused) async => _bool(
-      await _post(paused ? '/api/pipeline/pause' : '/api/pipeline/resume',
+      await _post(
+          paused ? '/diorama/pipeline/pause' : '/diorama/pipeline/resume',
           const {}),
       'paused');
 
   Future<CompanionDelta> companion(String bookId,
       {String? epoch, int? since}) async {
-    final m = await _get('/api/books/${Uri.encodeComponent(bookId)}/companion',
+    final m = await _get(
+        '/diorama/books/${Uri.encodeComponent(bookId)}/companion',
         query: {
           'epoch': ?epoch,
           if (epoch != null && since != null) 'since': '$since',
@@ -191,7 +185,7 @@ class DioramaApi {
   }
 
   String imageUrl(String bookId, String imageId) =>
-      '$baseUrl/api/books/${Uri.encodeComponent(bookId)}/images/'
+      '$baseUrl/diorama/books/${Uri.encodeComponent(bookId)}/images/'
       '${Uri.encodeComponent(imageId)}';
 
   // --- plumbing ---------------------------------------------------------------
@@ -231,12 +225,6 @@ class DioramaApi {
 
   static Map<String, dynamic> _body(Map<String, dynamic>? data) =>
       data ?? (throw const DioramaApiException('Empty response'));
-
-  static DioramaHealth _health(Map<String, dynamic> m) => DioramaHealth(
-        version: _str(m, 'version'),
-        transcriber: _str(m, 'transcriber'),
-        geminiConfigured: _bool(m, 'geminiConfigured'),
-      );
 
   static ServerBook _book(Map<String, dynamic> m) => ServerBook(
         bookId: _str(m, 'bookId'),
@@ -292,17 +280,12 @@ List<T> rowList<T>(Map<String, dynamic> m, String k) {
   return v.cast<T>();
 }
 
-/// Null when no Diorama server is configured — everything then runs on
-/// this device.
+/// Null when connected straight to ABS — books then process on this device.
+/// Shares [absDio] so both APIs refresh tokens through one single flight.
 @Riverpod(keepAlive: true)
 DioramaApi? dioramaApi(Ref ref) {
-  final url =
-      ref.watch(settingsControllerProvider.select((s) => s.dioramaServerUrl));
-  if (url == null) return null;
-  final dio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 6),
-    receiveTimeout: const Duration(seconds: 60),
-  ));
-  dio.interceptors.add(AbsAuthInterceptor(ref));
-  return DioramaApi(dio, url);
+  final (url, via) = ref.watch(
+      settingsControllerProvider.select((s) => (s.serverUrl, s.viaDiorama)));
+  if (url == null || !via) return null;
+  return DioramaApi(ref.watch(absDioProvider), url);
 }

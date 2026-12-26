@@ -10,7 +10,7 @@
 Diorama is a Flutter companion app for [Audiobookshelf](https://www.audiobookshelf.org/),
 the self-hosted audiobook server. It is two things at once:
 
-1. **A capable audiobook player** — connect to your ABS server, browse your
+1. **A capable audiobook player** — sign in with your ABS account, browse your
    library, and listen with full playback controls, chapter navigation, and a
    sleep timer.
 2. **An illustrated companion** — books are transcribed with whisper.cpp and
@@ -18,11 +18,14 @@ the self-hosted audiobook server. It is two things at once:
    places, chapter summaries, and illustrations styled after the book's own
    cover art.
 
-The heavy lifting runs on an optional **self-hosted Diorama server** (Go,
-`server/`) that sits next to Audiobookshelf: it transcribes on your server's
-GPU via a whisper.cpp sidecar, calls Gemini with the server's key, and the app
-syncs the results. Without a server (or when it's unreachable) the app falls
-back to processing on the phone itself.
+The app connects to a **self-hosted Diorama server** (Go, `server/`) that sits
+in front of Audiobookshelf. It passes sign-in, library and audio through to ABS,
+transcribes with whisper.cpp (GPU sidecar) or Gemini, calls Gemini with the
+server's key, and the app syncs the results. It is the only address the app
+needs, so while it is down the app can't sign in, browse or download.
+
+No Diorama server? Connect the app straight to Audiobookshelf and books are
+processed on the phone itself.
 
 | Folder | What |
 |---|---|
@@ -51,8 +54,8 @@ in real time as you listen, with toasts (✦ *New character: Wren Halloway*).
 
 | | |
 |---|---|
-| **Connect** | ABS server URL + credentials — real login, insecure-http opt-in |
-| **Onboarding** | Speech-model picker with download manager, Gemini key entry, art style |
+| **Connect** | Diorama (or ABS) server URL + ABS credentials — real login, insecure-http opt-in |
+| **Onboarding** | Art style; plus speech model and Gemini key when connected straight to ABS |
 | **Library** | Covers, series grouping, search/filters, per-book pipeline badges, Continue hero |
 | **Book detail** | Waveform spoiler scrubber + Characters / Chapters / Places tabs with sealed cards |
 | **Character** | Portrait, chapter-versioned bio, "appears in" chips, lazy alternate looks |
@@ -92,7 +95,9 @@ make run        # run on the default device
 make server-run # run the Go server (DIORAMA_* env; see server/README.md)
 ```
 
-Point the app at the server in **Settings → Diorama server**.
+On the app's connect screen, enter the Diorama server's address (default port
+8484) and your Audiobookshelf username and password. To switch servers, sign out
+in Settings and connect again.
 
 Mock-phase conveniences (compile-time flags):
 

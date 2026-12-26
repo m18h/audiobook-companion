@@ -22,6 +22,8 @@ class _FakeGemini implements GeminiApi {
   Future<Map<String, dynamic>> generateJson({
     required String prompt,
     required Map<String, dynamic> schema,
+    String model = kGeminiModel,
+    String? thinkingLevel,
   }) async {
     prompts.add(prompt);
     return responses[calls++];
@@ -62,7 +64,6 @@ void main() {
         title: Value('Part ${idx + 1}'),
         startMs: Value(startMs),
         endMs: Value(startMs + lines.length * 10000),
-        audioIno: const Value('ino'),
       ),
     ]);
     await db.insertSegments([
@@ -90,6 +91,24 @@ void main() {
       expect(anchorQuote(segments, 'The Knight, Orlando — sat!'), 10000);
       // Not found → null.
       expect(anchorQuote(segments, 'completely absent words here'), isNull);
+    });
+
+    test('an entity without a usable quote is never placed too early',
+        () async {
+      await seedChapter(0, 5000, [
+        'He was a fine dancer, they said.',
+        'That was when Dancer’s men came in.',
+        'Everyone left.',
+      ]);
+      final segments = await db.segmentsOfChapter('b1', 0);
+      // A quote that matches wins.
+      expect(firstHeardMs(segments, 'everyone left', 'Dancer'), 25000);
+      // Otherwise the name: whole, and not the ordinary word.
+      expect(firstHeardMs(segments, '', 'Dancer'), 15000);
+      expect(firstHeardMs(segments, 'not in there', 'Dancer'), 15000);
+      expect(firstHeardMs(segments, '', 'Dan'), 25000);
+      // Unplaceable: end of the chapter, never its start.
+      expect(firstHeardMs(segments, 'not in there', 'Octavia'), 25000);
     });
   });
 
@@ -189,6 +208,7 @@ void main() {
       expect(jsonDecode(entity.aliasesJson), ['Count Orlando']);
       expect(jsonDecode(entity.chapterIdxsJson), [0, 1]);
       expect(entity.firstHeardMs, 0); // first anchor preserved
+      expect(entity.role, 'knight'); // shown ungated: stays the introduction
       final versions = await db.versionsOf(entity.id);
       expect(versions.map((v) => v.asOfChapter).toSet(), {0, 1});
       // The second call's registry prompt contained the known entity.

@@ -30,6 +30,7 @@ import '../../transcription/data/whisper_ggml_engine.dart';
 import '../../transcription/data/whisper_metal_engine.dart';
 import '../../transcription/data/whisper_vulkan_engine.dart';
 import '../../transcription/domain/transcription_engine.dart';
+import '../domain/chapter_plan.dart';
 import 'server_sync.dart';
 
 part 'pipeline_service.g.dart';
@@ -39,11 +40,8 @@ enum ProcessTarget {
   /// The Diorama server.
   server,
 
-  /// This device — no server configured.
+  /// This device — connected straight to Audiobookshelf.
   device,
-
-  /// This device because the configured server was unreachable.
-  deviceFallback,
 }
 
 const kJobDownload = 'downloadFile';
@@ -64,6 +62,10 @@ String blockedJobError(String failedType) {
 }
 
 const kJobOrder = [kJobDownload, kJobTranscribe, kJobExtract, kJobImages];
+
+/// A chapter up to this long may have no speech at all (music, credits). A
+/// longer one without text means transcription went wrong.
+const kMaxSilentMs = 5 * 60 * 1000;
 
 /// Notify only when a book moves from an active status into a terminal one
 /// — the dedupe for repeated settles (top-level for testing).
@@ -170,9 +172,10 @@ PipelineService pipelineService(Ref ref) {
   return service;
 }
 
-/// Entry point for processing. A configured, reachable Diorama server runs
-/// the pipeline (results mirror in via [ServerSync]); otherwise this
-/// device's sequential job loop over the Drift queue does:
+/// Entry point for processing. Connected through a Diorama server, the
+/// server runs the pipeline (results mirror in via [ServerSync]); connected
+/// straight to ABS, this device's sequential job loop over the Drift queue
+/// does:
 /// download → transcribe → extract → images per chapter, in listening order.
 class PipelineService {
   PipelineService(this._ref);
@@ -184,21 +187,19 @@ class PipelineService {
 
   // --- Enqueueing ------------------------------------------------------------
 
+  /// Throws [DioramaUnreachable] when the Diorama server is down. There is no
+  /// on-device fallback then: the audio comes through that server too.
   Future<ProcessTarget> enqueueBook(String bookId) async {
     // User-tap entry point (guaranteed foreground) — the one contextual
     // moment to ask for notification permission.
     await PipelineNotifications.ensurePermission();
     final server = _ref.read(dioramaApiProvider);
     if (server != null) {
-      try {
-        await _onServer(bookId, server.process(bookId, artStyle: _artStyle));
-        return ProcessTarget.server;
-      } on DioramaUnreachable catch (e) {
-        debugPrint('[pipeline] server unreachable, processing here: $e');
-      }
+      await _onServer(bookId, server.process(bookId, artStyle: _artStyle));
+      return ProcessTarget.server;
     }
     await _enqueueLocal(bookId);
-    return server == null ? ProcessTarget.device : ProcessTarget.deviceFallback;
+    return ProcessTarget.device;
   }
 
   String get _artStyle => _ref.read(settingsControllerProvider).artStyle.name;
@@ -227,42 +228,18 @@ class PipelineService {
       await _db.wipeBook(bookId);
     }
     final detail = await _ref.read(absApiProvider).item(bookId);
-    final files = detail.audioFiles;
-
-    // Chapter == file when counts line up (ABS derives chapters from files);
-    // otherwise synthesize one chapter per file from cumulative durations.
-    final chapters = <BookChaptersCompanion>[];
-    if (detail.chapters.isNotEmpty && detail.chapters.length == files.length) {
-      for (var i = 0; i < files.length; i++) {
-        final c = detail.chapters[i];
-        chapters.add(
-          BookChaptersCompanion(
-            bookId: Value(bookId),
-            idx: Value(i),
-            title: Value(c.title),
-            startMs: Value(c.startMs),
-            endMs: Value(c.endMs),
-            audioIno: Value(files[i].ino),
-          ),
-        );
-      }
-    } else {
-      var offset = 0;
-      for (var i = 0; i < files.length; i++) {
-        chapters.add(
-          BookChaptersCompanion(
-            bookId: Value(bookId),
-            idx: Value(i),
-            title: Value('Part ${i + 1}'),
-            startMs: Value(offset),
-            endMs: Value(offset + files[i].durationMs),
-            audioIno: Value(files[i].ino),
-          ),
-        );
-        offset += files[i].durationMs;
-      }
-    }
-    await _db.insertChapters(chapters);
+    final chapters = planChapters(detail.chapters, detail.audioFiles);
+    await _db.insertChapters([
+      for (final (i, c) in chapters.indexed)
+        BookChaptersCompanion(
+          bookId: Value(bookId),
+          idx: Value(i),
+          title: Value(c.title),
+          startMs: Value(c.startMs),
+          endMs: Value(c.endMs),
+          audio: Value(encodeAudioPieces(c.audio)),
+        ),
+    ]);
 
     final jobRows = <JobsCompanion>[];
     for (var i = 0; i < chapters.length; i++) {
@@ -280,6 +257,8 @@ class PipelineService {
       }
     }
     await _db.insertJobs(jobRows);
+    // Retry of a failed book: finished steps keep their results.
+    await _db.resetFailedJobs(bookId: bookId);
     await _db.upsertCompanionStatus(bookId, 'queued');
     pump();
   }
@@ -287,32 +266,28 @@ class PipelineService {
   Future<ProcessTarget> reprocessBook(String bookId) async {
     final server = _ref.read(dioramaApiProvider);
     if (server != null) {
-      try {
-        await _onServer(
-          bookId,
-          server.reprocess(bookId, scope: 'all', artStyle: _artStyle),
-        );
-        return ProcessTarget.server;
-      } on DioramaUnreachable catch (e) {
-        debugPrint('[pipeline] server unreachable, reprocessing here: $e');
-      }
+      await _onServer(
+        bookId,
+        server.reprocess(bookId, scope: 'all', artStyle: _artStyle),
+      );
+      return ProcessTarget.server;
     }
     await _db.wipeBook(bookId);
     // wipeBook clears rows only — the generated art on disk is ours to drop.
     await deleteBookImages(bookId);
     await _enqueueLocal(bookId);
-    return server == null ? ProcessTarget.device : ProcessTarget.deviceFallback;
+    return ProcessTarget.device;
   }
 
   /// Re-run only the art: drops generated images and re-arms the image
   /// jobs, leaving transcripts and extracted entities untouched. A server
-  /// book redraws on the server (its jobs live there — no local fallback).
+  /// book redraws on the server (its jobs live there).
   Future<void> reprocessImages(String bookId) async {
     final row = await _db.companionBookById(bookId);
     if (row?.processor == kProcessorServer) {
       final server = _ref.read(dioramaApiProvider);
       if (server == null) {
-        throw const DioramaApiException('No Diorama server configured');
+        throw const DioramaApiException('Not connected to a Diorama server');
       }
       await server.reprocess(bookId, scope: 'images', artStyle: _artStyle);
       _ref.read(serverSyncProvider.notifier).kick();
@@ -552,8 +527,13 @@ class PipelineService {
   Future<void> _download(Job job) async {
     final chapter = (await _db.chaptersOf(job.bookId))
         .firstWhere((c) => c.idx == job.chapterIdx);
-    final ino = chapter.audioIno;
-    if (ino == null) throw Exception('Chapter has no audio file');
+    for (final piece in decodeAudioPieces(chapter.audio)) {
+      await _downloadFile(job, piece.ino);
+    }
+  }
+
+  /// No-op when the file is already here (chapters can share one).
+  Future<void> _downloadFile(Job job, String ino) async {
     final file = await _audioFile(job.bookId, ino);
     if (await file.exists() && (await file.length()) > 0) return;
     _activity('Downloading Ch. ${job.chapterIdx + 1}');
@@ -575,10 +555,7 @@ class PipelineService {
   Future<void> _transcribe(Job job) async {
     final chapter = (await _db.chaptersOf(job.bookId))
         .firstWhere((c) => c.idx == job.chapterIdx);
-    final ino = chapter.audioIno;
-    if (ino == null) throw Exception('Chapter has no audio file');
-    final file = await _audioFile(job.bookId, ino);
-    if (!await file.exists()) throw Exception('Audio file missing');
+    final pieces = decodeAudioPieces(chapter.audio);
 
     final tier =
         _ref.read(settingsControllerProvider).speechModel ??
@@ -589,25 +566,43 @@ class PipelineService {
       await engine.downloadModel(tier);
     }
 
-    _activity('Transcribing Ch. ${job.chapterIdx + 1}');
-    final segments = await engine.transcribeFile(
-      file.path,
-      tier: tier,
-      onProgress: (pct) => _activity(
-        'Transcribing Ch. ${job.chapterIdx + 1} · ${math.min(pct, 100)}%',
-      ),
+    // The names found in the chapters before keep one spelling across the
+    // book.
+    final book = await _db.libraryBookById(job.bookId);
+    final hints = TranscriptionHints(
+      title: book?.title,
+      author: book?.author,
+      names: [for (final e in await _db.entitiesOf(job.bookId)) e.name],
     );
-    if (segments.isEmpty) throw Exception('Transcription produced no text');
 
-    await _db.insertSegments([
-      for (final s in segments)
-        TranscriptSegmentsCompanion(
-          bookId: Value(job.bookId),
-          chapterIdx: Value(job.chapterIdx),
-          startMs: Value(chapter.startMs + s.startMs),
-          endMs: Value(chapter.startMs + s.endMs),
-          content: Value(s.text),
+    _activity('Transcribing Ch. ${job.chapterIdx + 1}');
+    final rows = <TranscriptSegmentsCompanion>[];
+    for (final (i, piece) in pieces.indexed) {
+      final file = await _audioFile(job.bookId, piece.ino);
+      if (!await file.exists()) throw Exception('Audio file missing');
+      final segments = await engine.transcribeFile(
+        AudioClip(file.path, startMs: piece.startMs, endMs: piece.endMs),
+        tier: tier,
+        hints: hints,
+        onProgress: (pct) => _activity(
+          'Transcribing Ch. ${job.chapterIdx + 1} · '
+          '${(i * 100 + math.min(pct, 100)) ~/ pieces.length}%',
         ),
-    ]);
+      );
+      rows.addAll([
+        for (final s in segments)
+          TranscriptSegmentsCompanion(
+            bookId: Value(job.bookId),
+            chapterIdx: Value(job.chapterIdx),
+            startMs: Value(piece.atMs + s.startMs),
+            endMs: Value(piece.atMs + s.endMs),
+            content: Value(s.text),
+          ),
+      ]);
+    }
+    if (rows.isEmpty && chapter.endMs - chapter.startMs > kMaxSilentMs) {
+      throw Exception('Transcription produced no text');
+    }
+    await _db.insertSegments(rows);
   }
 }

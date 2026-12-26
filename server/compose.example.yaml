@@ -1,4 +1,5 @@
-# Diorama server + whisper.cpp sidecar, wired to an EXISTING Audiobookshelf.
+# Diorama server + whisper.cpp sidecar, in front of an EXISTING Audiobookshelf.
+# The app connects to port 8484 only; it reaches ABS through this server.
 #
 #   cp compose.example.yaml compose.yaml
 #   mkdir -p secrets && printf '%s' '<ABS API key>'    > secrets/abs_api_key

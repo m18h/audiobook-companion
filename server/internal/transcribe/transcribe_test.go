@@ -78,7 +78,7 @@ type fakeSplitter struct {
 	calls int
 }
 
-func (f *fakeSplitter) Split(_ context.Context, _, dir string, _ int, format media.Format) ([]string, error) {
+func (f *fakeSplitter) Split(_ context.Context, _ media.Clip, dir string, _ int, format media.Format) ([]string, error) {
 	f.calls++
 	os.MkdirAll(dir, 0o755)
 	var out []string
@@ -119,11 +119,11 @@ func TestWhisperServerOffsetsChunksAndResumes(t *testing.T) {
 	sp := &fakeSplitter{n: 3}
 	w := NewWhisperServer(srv.URL, sp)
 	work := t.TempDir()
-	if _, err := w.Transcribe(context.Background(), "in.mp3", work, nil); err == nil {
+	if _, err := w.Transcribe(context.Background(), media.Clip{Path: "in.mp3"}, Hints{}, work, nil); err == nil {
 		t.Fatal("expected the failing chunk to fail the call")
 	}
 	var progress []int
-	segs, err := w.Transcribe(context.Background(), "in.mp3", work, func(p int) { progress = append(progress, p) })
+	segs, err := w.Transcribe(context.Background(), media.Clip{Path: "in.mp3"}, Hints{}, work, func(p int) { progress = append(progress, p) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestGeminiClipsOffsetAndRetry(t *testing.T) {
 	g := NewGemini(gen, &fakeSplitter{n: 2})
 	var waits []time.Duration
 	g.Sleep = func(_ context.Context, d time.Duration) error { waits = append(waits, d); return nil }
-	segs, err := g.Transcribe(context.Background(), "in.mp3", t.TempDir(), nil)
+	segs, err := g.Transcribe(context.Background(), media.Clip{Path: "in.mp3"}, Hints{}, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestGeminiClipsOffsetAndRetry(t *testing.T) {
 	// Auth errors are never retried.
 	gen = &fakeAudioGen{errs: []error{&gemini.Error{Msg: "no key", Auth: true}}}
 	g = NewGemini(gen, &fakeSplitter{n: 1})
-	_, err = g.Transcribe(context.Background(), "in.mp3", t.TempDir(), nil)
+	_, err = g.Transcribe(context.Background(), media.Clip{Path: "in.mp3"}, Hints{}, t.TempDir(), nil)
 	if ge, ok := gemini.AsError(err); !ok || !ge.Auth || gen.calls != 1 {
 		t.Fatalf("auth: %v after %d calls", err, gen.calls)
 	}

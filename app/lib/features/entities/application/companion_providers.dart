@@ -57,6 +57,17 @@ Stream<List<StoryEntity>> dbEntities(Ref ref, String bookId) {
   return (progress.furthestMs, spoilers);
 }
 
+/// See [revealedChapterIdx].
+@riverpod
+int revealedChapter(Ref ref, String bookId) {
+  final (furthestMs, spoilers) = _gateInputs(ref, bookId);
+  return revealedChapterIdx(
+    ref.watch(chaptersOfProvider(bookId)).value ?? const [],
+    furthestMs: furthestMs,
+    spoilerProtection: spoilers,
+  );
+}
+
 @riverpod
 List<GatedEntity> gatedEntities(Ref ref, String bookId, EntityKind kind) {
   final (furthestMs, spoilers) = _gateInputs(ref, bookId);

@@ -541,16 +541,15 @@ class $BookChaptersTable extends BookChapters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _audioInoMeta = const VerificationMeta(
-    'audioIno',
-  );
+  static const VerificationMeta _audioMeta = const VerificationMeta('audio');
   @override
-  late final GeneratedColumn<String> audioIno = GeneratedColumn<String>(
-    'audio_ino',
+  late final GeneratedColumn<String> audio = GeneratedColumn<String>(
+    'audio',
     aliasedName,
-    true,
+    false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -560,7 +559,7 @@ class $BookChaptersTable extends BookChapters
     startMs,
     endMs,
     summary,
-    audioIno,
+    audio,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -620,10 +619,10 @@ class $BookChaptersTable extends BookChapters
         summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
       );
     }
-    if (data.containsKey('audio_ino')) {
+    if (data.containsKey('audio')) {
       context.handle(
-        _audioInoMeta,
-        audioIno.isAcceptableOrUnknown(data['audio_ino']!, _audioInoMeta),
+        _audioMeta,
+        audio.isAcceptableOrUnknown(data['audio']!, _audioMeta),
       );
     }
     return context;
@@ -659,10 +658,10 @@ class $BookChaptersTable extends BookChapters
         DriftSqlType.string,
         data['${effectivePrefix}summary'],
       )!,
-      audioIno: attachedDatabase.typeMapping.read(
+      audio: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}audio_ino'],
-      ),
+        data['${effectivePrefix}audio'],
+      )!,
     );
   }
 
@@ -680,9 +679,9 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
   final int endMs;
   final String summary;
 
-  /// ABS audio file inode backing this chapter (chapter == file for
-  /// multi-file books this iteration).
-  final String? audioIno;
+  /// JSON list of the audio this chapter covers (`AudioPiece`); empty for
+  /// chapters mirrored from the Diorama server.
+  final String audio;
   const BookChapter({
     required this.bookId,
     required this.idx,
@@ -690,7 +689,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
     required this.startMs,
     required this.endMs,
     required this.summary,
-    this.audioIno,
+    required this.audio,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -701,9 +700,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
     map['start_ms'] = Variable<int>(startMs);
     map['end_ms'] = Variable<int>(endMs);
     map['summary'] = Variable<String>(summary);
-    if (!nullToAbsent || audioIno != null) {
-      map['audio_ino'] = Variable<String>(audioIno);
-    }
+    map['audio'] = Variable<String>(audio);
     return map;
   }
 
@@ -715,9 +712,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
       startMs: Value(startMs),
       endMs: Value(endMs),
       summary: Value(summary),
-      audioIno: audioIno == null && nullToAbsent
-          ? const Value.absent()
-          : Value(audioIno),
+      audio: Value(audio),
     );
   }
 
@@ -733,7 +728,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
       startMs: serializer.fromJson<int>(json['startMs']),
       endMs: serializer.fromJson<int>(json['endMs']),
       summary: serializer.fromJson<String>(json['summary']),
-      audioIno: serializer.fromJson<String?>(json['audioIno']),
+      audio: serializer.fromJson<String>(json['audio']),
     );
   }
   @override
@@ -746,7 +741,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
       'startMs': serializer.toJson<int>(startMs),
       'endMs': serializer.toJson<int>(endMs),
       'summary': serializer.toJson<String>(summary),
-      'audioIno': serializer.toJson<String?>(audioIno),
+      'audio': serializer.toJson<String>(audio),
     };
   }
 
@@ -757,7 +752,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
     int? startMs,
     int? endMs,
     String? summary,
-    Value<String?> audioIno = const Value.absent(),
+    String? audio,
   }) => BookChapter(
     bookId: bookId ?? this.bookId,
     idx: idx ?? this.idx,
@@ -765,7 +760,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
     startMs: startMs ?? this.startMs,
     endMs: endMs ?? this.endMs,
     summary: summary ?? this.summary,
-    audioIno: audioIno.present ? audioIno.value : this.audioIno,
+    audio: audio ?? this.audio,
   );
   BookChapter copyWithCompanion(BookChaptersCompanion data) {
     return BookChapter(
@@ -775,7 +770,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
       startMs: data.startMs.present ? data.startMs.value : this.startMs,
       endMs: data.endMs.present ? data.endMs.value : this.endMs,
       summary: data.summary.present ? data.summary.value : this.summary,
-      audioIno: data.audioIno.present ? data.audioIno.value : this.audioIno,
+      audio: data.audio.present ? data.audio.value : this.audio,
     );
   }
 
@@ -788,14 +783,14 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
           ..write('startMs: $startMs, ')
           ..write('endMs: $endMs, ')
           ..write('summary: $summary, ')
-          ..write('audioIno: $audioIno')
+          ..write('audio: $audio')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(bookId, idx, title, startMs, endMs, summary, audioIno);
+      Object.hash(bookId, idx, title, startMs, endMs, summary, audio);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -806,7 +801,7 @@ class BookChapter extends DataClass implements Insertable<BookChapter> {
           other.startMs == this.startMs &&
           other.endMs == this.endMs &&
           other.summary == this.summary &&
-          other.audioIno == this.audioIno);
+          other.audio == this.audio);
 }
 
 class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
@@ -816,7 +811,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
   final Value<int> startMs;
   final Value<int> endMs;
   final Value<String> summary;
-  final Value<String?> audioIno;
+  final Value<String> audio;
   final Value<int> rowid;
   const BookChaptersCompanion({
     this.bookId = const Value.absent(),
@@ -825,7 +820,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
     this.startMs = const Value.absent(),
     this.endMs = const Value.absent(),
     this.summary = const Value.absent(),
-    this.audioIno = const Value.absent(),
+    this.audio = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BookChaptersCompanion.insert({
@@ -835,7 +830,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
     required int startMs,
     required int endMs,
     this.summary = const Value.absent(),
-    this.audioIno = const Value.absent(),
+    this.audio = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : bookId = Value(bookId),
        idx = Value(idx),
@@ -849,7 +844,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
     Expression<int>? startMs,
     Expression<int>? endMs,
     Expression<String>? summary,
-    Expression<String>? audioIno,
+    Expression<String>? audio,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -859,7 +854,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
       if (startMs != null) 'start_ms': startMs,
       if (endMs != null) 'end_ms': endMs,
       if (summary != null) 'summary': summary,
-      if (audioIno != null) 'audio_ino': audioIno,
+      if (audio != null) 'audio': audio,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -871,7 +866,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
     Value<int>? startMs,
     Value<int>? endMs,
     Value<String>? summary,
-    Value<String?>? audioIno,
+    Value<String>? audio,
     Value<int>? rowid,
   }) {
     return BookChaptersCompanion(
@@ -881,7 +876,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
       startMs: startMs ?? this.startMs,
       endMs: endMs ?? this.endMs,
       summary: summary ?? this.summary,
-      audioIno: audioIno ?? this.audioIno,
+      audio: audio ?? this.audio,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -907,8 +902,8 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
     if (summary.present) {
       map['summary'] = Variable<String>(summary.value);
     }
-    if (audioIno.present) {
-      map['audio_ino'] = Variable<String>(audioIno.value);
+    if (audio.present) {
+      map['audio'] = Variable<String>(audio.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -925,7 +920,7 @@ class BookChaptersCompanion extends UpdateCompanion<BookChapter> {
           ..write('startMs: $startMs, ')
           ..write('endMs: $endMs, ')
           ..write('summary: $summary, ')
-          ..write('audioIno: $audioIno, ')
+          ..write('audio: $audio, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4145,7 +4140,7 @@ typedef $$BookChaptersTableCreateCompanionBuilder =
       required int startMs,
       required int endMs,
       Value<String> summary,
-      Value<String?> audioIno,
+      Value<String> audio,
       Value<int> rowid,
     });
 typedef $$BookChaptersTableUpdateCompanionBuilder =
@@ -4156,7 +4151,7 @@ typedef $$BookChaptersTableUpdateCompanionBuilder =
       Value<int> startMs,
       Value<int> endMs,
       Value<String> summary,
-      Value<String?> audioIno,
+      Value<String> audio,
       Value<int> rowid,
     });
 
@@ -4199,8 +4194,8 @@ class $$BookChaptersTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get audioIno => $composableBuilder(
-    column: $table.audioIno,
+  ColumnFilters<String> get audio => $composableBuilder(
+    column: $table.audio,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4244,8 +4239,8 @@ class $$BookChaptersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get audioIno => $composableBuilder(
-    column: $table.audioIno,
+  ColumnOrderings<String> get audio => $composableBuilder(
+    column: $table.audio,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -4277,8 +4272,8 @@ class $$BookChaptersTableAnnotationComposer
   GeneratedColumn<String> get summary =>
       $composableBuilder(column: $table.summary, builder: (column) => column);
 
-  GeneratedColumn<String> get audioIno =>
-      $composableBuilder(column: $table.audioIno, builder: (column) => column);
+  GeneratedColumn<String> get audio =>
+      $composableBuilder(column: $table.audio, builder: (column) => column);
 }
 
 class $$BookChaptersTableTableManager
@@ -4318,7 +4313,7 @@ class $$BookChaptersTableTableManager
                 Value<int> startMs = const Value.absent(),
                 Value<int> endMs = const Value.absent(),
                 Value<String> summary = const Value.absent(),
-                Value<String?> audioIno = const Value.absent(),
+                Value<String> audio = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookChaptersCompanion(
                 bookId: bookId,
@@ -4327,7 +4322,7 @@ class $$BookChaptersTableTableManager
                 startMs: startMs,
                 endMs: endMs,
                 summary: summary,
-                audioIno: audioIno,
+                audio: audio,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4338,7 +4333,7 @@ class $$BookChaptersTableTableManager
                 required int startMs,
                 required int endMs,
                 Value<String> summary = const Value.absent(),
-                Value<String?> audioIno = const Value.absent(),
+                Value<String> audio = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookChaptersCompanion.insert(
                 bookId: bookId,
@@ -4347,7 +4342,7 @@ class $$BookChaptersTableTableManager
                 startMs: startMs,
                 endMs: endMs,
                 summary: summary,
-                audioIno: audioIno,
+                audio: audio,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

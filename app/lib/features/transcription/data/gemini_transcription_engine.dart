@@ -8,16 +8,17 @@ import 'package:path_provider/path_provider.dart';
 import '../../ai/gemini_api.dart';
 import '../../settings/domain/app_settings.dart';
 import '../domain/transcription_engine.dart';
+import 'chunked_transcriber.dart';
 
 /// Bump when the transcription prompt changes (cache-key component later).
-const kTranscribePromptVersion = 1;
+const kTranscribePromptVersion = 2;
 
 /// Clip length sent per Gemini call. Short enough that model timestamp
 /// drift stays bounded and the base64 inline payload stays well under the
 /// request limit; long enough that per-call overhead doesn't dominate.
 const kCloudClipSeconds = 600;
 
-const _prompt = '''
+const _rules = '''
 Transcribe this audio clip of an audiobook verbatim.
 
 Return JSON: {"segments":[{"start":"M:SS","end":"M:SS","text":"…"},…]}
@@ -27,6 +28,22 @@ Rules:
 - Transcribe exactly what is spoken. No commentary, no summaries, no
   speaker labels, no sound descriptions.
 ''';
+
+/// Same wording as the server's (`internal/transcribe/gemini.go`).
+String clipPrompt(TranscriptionHints hints) {
+  final title = hints.title ?? '';
+  final author = hints.author ?? '';
+  return [
+    _rules,
+    if (title.isNotEmpty)
+      '- The book is "$title"${author.isEmpty ? '' : ' by "$author"'}. '
+          'Use that ONLY to spell names correctly.\n',
+    if (hints.names.isNotEmpty)
+      '- Names that may come up, spelled correctly: '
+          '${hints.names.take(60).join(', ')}. Write one only\n'
+          '  where you hear it.\n',
+  ].join();
+}
 
 const _schema = {
   'type': 'object',
@@ -104,10 +121,12 @@ class GeminiTranscriptionEngine implements TranscriptionEngine {
 
   @override
   Future<List<EngineSegment>> transcribeFile(
-    String audioPath, {
+    AudioClip audio, {
     required SpeechModelTier tier,
+    TranscriptionHints hints = const TranscriptionHints(),
     void Function(int percent)? onProgress,
   }) async {
+    final prompt = clipPrompt(hints);
     final tmp = await getTemporaryDirectory();
     final dir = Directory(
         '${tmp.path}/gt_${DateTime.now().millisecondsSinceEpoch}');
@@ -116,7 +135,7 @@ class GeminiTranscriptionEngine implements TranscriptionEngine {
       // 16 kHz mono 32 kbps AAC ≈ 2.4 MB per 10-min clip (~3.2 MB base64).
       // The min ffmpeg build has no mp3 encoder; its native AAC one is fine.
       final session = await FFmpegKit.execute(
-          '-y -i "$audioPath" -ar 16000 -ac 1 -c:a aac -b:a 32k '
+          '-y ${audio.ffmpegInput} -vn -ar 16000 -ac 1 -c:a aac -b:a 32k '
           '-f segment -segment_time $kCloudClipSeconds '
           '"${dir.path}/clip_%03d.aac"');
       if (!ReturnCode.isSuccess(await session.getReturnCode())) {
@@ -128,11 +147,12 @@ class GeminiTranscriptionEngine implements TranscriptionEngine {
           .toList()
         ..sort((a, b) => a.path.compareTo(b.path));
       if (clips.isEmpty) throw Exception('ffmpeg produced no clips');
+      await dropEmptyTail(clips, minBytes: 1000);
 
       final segments = <EngineSegment>[];
       for (var i = 0; i < clips.length; i++) {
         final bytes = await clips[i].readAsBytes();
-        final json = await _generateWithRetry(bytes);
+        final json = await _generateWithRetry(prompt, bytes);
         segments.addAll(
             segmentsFromClipJson(json, i * kCloudClipSeconds * 1000));
         onProgress?.call(((i + 1) * 100 / clips.length).round());
@@ -152,11 +172,12 @@ class GeminiTranscriptionEngine implements TranscriptionEngine {
   /// One clip, with in-engine retries so a transient failure doesn't throw
   /// away the chapter's already-transcribed clips (pipeline retries redo
   /// the whole chapter — and re-spend tokens).
-  Future<Map<String, dynamic>> _generateWithRetry(List<int> bytes) async {
+  Future<Map<String, dynamic>> _generateWithRetry(
+      String prompt, List<int> bytes) async {
     for (var attempt = 0; ; attempt++) {
       try {
         return await _gemini.generateJsonWithAudio(
-          prompt: _prompt,
+          prompt: prompt,
           audioBytes: bytes,
           mimeType: 'audio/aac',
           schema: _schema,

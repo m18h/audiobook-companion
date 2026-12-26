@@ -108,7 +108,8 @@ class CharacterScreen extends ConsumerWidget {
                 style: neo.display(wide ? 34 : 26, weight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
-              '${e.role} · first heard Ch. ${e.firstChapterIdx + 1}, ${fmtHms(e.firstHeardMs)}',
+              '${e.role.isEmpty ? '' : '${e.role} · '}'
+              'first heard Ch. ${e.firstChapterIdx + 1}, ${fmtHms(e.firstHeardMs)}',
               style: neo.mono(10),
             ),
             if (version != null) ...[
@@ -118,6 +119,12 @@ class CharacterScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               Text('AS OF CH. ${version.asOfChapter + 1} — THE STORY MAY CHANGE THEM YET',
                   style: neo.mono(8)),
+            ] else if (detail.descriptionSealed) ...[
+              const SizedBox(height: 14),
+              Text(
+                  'Their description unlocks when you finish '
+                  'Ch. ${e.firstChapterIdx + 1}.',
+                  style: neo.body(14, color: neo.muted, height: 1.45)),
             ],
             const SizedBox(height: 24),
             Text('APPEARS IN', style: neo.mono(10)),

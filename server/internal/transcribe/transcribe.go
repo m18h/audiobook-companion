@@ -11,27 +11,39 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"diorama/server/internal/media"
 )
 
-// Segment is chapter-relative (ms from the start of the chapter audio).
+// Segment is clip-relative (ms from the start of the transcribed clip).
 type Segment struct {
 	StartMs int64
 	EndMs   int64
 	Text    string
 }
 
-// Transcriber transcribes one chapter file. workDir is owned by the call
+// Hints help a transcriber spell names; they never add content.
+type Hints struct {
+	Title, Author string
+	Names         []string // characters and places found so far
+}
+
+// maxHintNames keeps hints short (whisper's prompt holds ~220 tokens).
+const maxHintNames = 60
+
+func (h Hints) names() string { return strings.Join(h.Names[:min(len(h.Names), maxHintNames)], ", ") }
+
+// Transcriber transcribes one stretch of audio. workDir is owned by the call
 // for checkpoints; the caller removes it once the segments are persisted.
 type Transcriber interface {
 	Name() string
-	Transcribe(ctx context.Context, audioPath, workDir string, progress func(pct int)) ([]Segment, error)
+	Transcribe(ctx context.Context, clip media.Clip, hints Hints, workDir string, progress func(pct int)) ([]Segment, error)
 }
 
 // Splitter is the ffmpeg seam (media.FFmpeg in production).
 type Splitter interface {
-	Split(ctx context.Context, in, dir string, chunkSeconds int, format media.Format) ([]string, error)
+	Split(ctx context.Context, in media.Clip, dir string, chunkSeconds int, format media.Format) ([]string, error)
 }
 
 type manifest struct {
@@ -39,11 +51,11 @@ type manifest struct {
 	ChunkSeconds int      `json:"chunkSeconds"`
 }
 
-// runChunked splits audioPath once (manifest in workDir), then transcribes
+// runChunked splits the clip once (manifest in workDir), then transcribes
 // each chunk via do, checkpointing results as seg_NNNN.json and deleting the
 // chunk audio as soon as it's done. Chunk-relative timestamps are shifted
-// onto the chapter timeline by index × chunkSeconds.
-func runChunked(ctx context.Context, sp Splitter, audioPath, workDir string, chunkSeconds int, format media.Format,
+// onto the clip timeline by index × chunkSeconds.
+func runChunked(ctx context.Context, sp Splitter, clip media.Clip, workDir string, chunkSeconds int, format media.Format,
 	do func(ctx context.Context, chunkPath string) ([]Segment, error), progress func(int)) ([]Segment, error) {
 	if progress == nil {
 		progress = func(int) {}
@@ -63,7 +75,7 @@ func runChunked(ctx context.Context, sp Splitter, audioPath, workDir string, chu
 		if err := clearDir(workDir); err != nil {
 			return nil, err
 		}
-		paths, err := sp.Split(ctx, audioPath, chunkDir, chunkSeconds, format)
+		paths, err := sp.Split(ctx, clip, chunkDir, chunkSeconds, format)
 		if err != nil {
 			return nil, err
 		}

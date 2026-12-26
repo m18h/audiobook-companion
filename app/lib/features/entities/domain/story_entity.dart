@@ -64,6 +64,10 @@ class UnlockedEntity extends GatedEntity {
   final EntityVersion? visibleVersion;
   final List<int> unlockedChapterIdxs;
   final bool sealedAppearancesRemain;
+
+  /// A description exists, but its chapter isn't finished yet.
+  bool get descriptionSealed =>
+      visibleVersion == null && entity.versions.isNotEmpty;
 }
 
 class SealedEntity extends GatedEntity {
@@ -80,10 +84,18 @@ sealed class GatedChapter {
 }
 
 class UnlockedChapter extends GatedChapter {
-  const UnlockedChapter({required this.chapter, required this.badge});
+  const UnlockedChapter({
+    required this.chapter,
+    required this.badge,
+    this.summarySealed = false,
+  });
 
+  /// Its summary is blank while [summarySealed].
   final Chapter chapter;
   final ChapterBadge badge;
+
+  /// A summary exists, but the chapter isn't finished yet.
+  final bool summarySealed;
 }
 
 class SealedChapter extends GatedChapter {

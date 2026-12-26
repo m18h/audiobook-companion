@@ -120,8 +120,9 @@ class WhisperVulkanEngine implements TranscriptionEngine {
 
   @override
   Future<List<EngineSegment>> transcribeFile(
-    String audioPath, {
+    AudioClip audio, {
     required SpeechModelTier tier,
+    TranscriptionHints hints = const TranscriptionHints(),
     void Function(int percent)? onProgress,
   }) async {
     final prefs = await SharedPreferences.getInstance();
@@ -137,7 +138,7 @@ class WhisperVulkanEngine implements TranscriptionEngine {
       await prefs.remove(_kProbing);
     }
     if (verdict == 'cpu') {
-      return _cpuFallback.transcribeFile(audioPath,
+      return _cpuFallback.transcribeFile(audio,
           tier: tier, onProgress: onProgress);
     }
 
@@ -150,7 +151,7 @@ class WhisperVulkanEngine implements TranscriptionEngine {
       final tmp = await getTemporaryDirectory();
       final probePath = '${tmp.path}/wv_probe.wav';
       final clip = await FFmpegKit.execute(
-          '-y -i "$audioPath" -t 12 -ar 16000 -ac 1 -c:a pcm_s16le '
+          '-y ${audio.ffmpegInput} -t 12 -ar 16000 -ac 1 -c:a pcm_s16le '
           '"$probePath"');
       if (ReturnCode.isSuccess(await clip.getReturnCode())) {
         debugPrint('[whisper-vk] probing Vulkan with a 12s clip…');
@@ -179,7 +180,7 @@ class WhisperVulkanEngine implements TranscriptionEngine {
         debugPrint('[whisper-vk] probe clip failed; settling cpu');
       }
       if (verdict == 'cpu') {
-        return _cpuFallback.transcribeFile(audioPath,
+        return _cpuFallback.transcribeFile(audio,
             tier: tier, onProgress: onProgress);
       }
     }
@@ -187,7 +188,7 @@ class WhisperVulkanEngine implements TranscriptionEngine {
     // Verdict 'gpu' — chunked so huge chapters never become one buffer.
     final sw = Stopwatch()..start();
     final segments = await transcribeChunked(
-      audioPath: audioPath,
+      audio: audio,
       onProgress: onProgress,
       transcribeChunk: (wavPath, onChunkPercent) async {
         // Progress arrives from whisper's worker threads; a

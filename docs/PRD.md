@@ -15,7 +15,9 @@ Diorama is a Flutter companion app for [Audiobookshelf](https://www.audiobookshe
 
 **The product thesis: "sealed until heard."** Everything the companion produces is spoiler-gated. A character you haven't met yet is a dashed card reading "Meet in Ch. 12." A chapter you haven't reached is sealed. As you listen, content unlocks in real time with toasts ("✦ New character: Wren Halloway"). Descriptions are *versioned by chapter*, so even an unlocked character's bio never reveals anything beyond where you've listened.
 
-**v1 is local and free.** Transcription runs on the phone; generation uses the user's own Gemini key. There is no Diorama account and no backend. A PocketBase backend (cross-device sync, cloud processing, payments) is a documented later phase — v1 builds the seams, not the services (§10).
+**v1 is self-hosted and free.** The app connects to the user's own **Diorama server**, which sits in front of ABS: it proxies sign-in, library and audio, runs transcription and generation with the user's own Gemini key, and syncs the results to every device. Connected straight to ABS instead, the phone does that work itself. There is no Diorama account and nothing hosted by us. A PocketBase backend (payments) is a documented later phase (§10).
+
+> Later sections describe the on-device pipeline, which applies when connected straight to ABS. The server runs the same job pipeline; see `server/README.md` and `server/API.md`.
 
 ---
 
@@ -26,7 +28,7 @@ Diorama is a Flutter companion app for [Audiobookshelf](https://www.audiobookshe
 **P2 — The household member.** Uses a family member's ABS server with their own ABS login. Less technical; may skip the companion features entirely and use Diorama as just a great ABS player. The player must be first-class on its own.
 
 **Journeys:**
-- **J1 Connect → first unlock:** install → enter ABS server URL + credentials → onboarding (pick speech model + download, enter Gemini key, pick art style) → add current book to companion → press play → *first character unlocks before chapter 1 ends* (§6.10).
+- **J1 Connect → first unlock:** install → enter Diorama server URL + ABS credentials → onboarding (pick art style; speech model and Gemini key only when connected straight to ABS) → add current book to companion → press play → *first character unlocks before chapter 1 ends* (§6.10).
 - **J2 Daily listening:** open app → Continue hero → full player → companion content unlocks as they listen; progress syncs back to ABS so other clients stay consistent.
 - **J3 Browsing the companion:** between sessions, explore characters/places/chapters heard so far; open a character to see their portrait, evolving bio, and "appears in" chapters; jump back into audio via "Listen from here."
 
@@ -38,13 +40,15 @@ Nine screens. Phone navigation: bottom 3-tab bar (**Library · Queue · Settings
 
 ### 3.1 Connect
 
-- Fields: **Audiobookshelf URL** (placeholder `https://abs.example.com`; ABS default port 13378 common), **Username**, **Password** (obscured — the web prototype's plaintext password field is a prototype bug, not spec).
+- Fields: **Diorama server URL** (placeholder `https://diorama.example.com`; default port 8484; an ABS address is accepted too and selects on-device processing), **Username**, **Password** of the ABS account (obscured — the web prototype's plaintext password field is a prototype bug, not spec).
 - Validation: non-empty URL/username with inline errors; URL scheme allowlist (`https` default; plain `http` allowed only via an explicit "connect insecurely to a local server" confirmation, flagged in Settings thereafter — self-hosted LAN reality, see §7 security).
-- On submit: ABS `/login` → store token in secure storage → route to Onboarding (first run) or Library.
+- On submit: `GET /healthz` tells Diorama from plain ABS → `/login` (proxied to ABS by Diorama) → store token in secure storage → route to Onboarding (first run) or Library.
 - Error states: unreachable host, bad credentials, TLS failure (distinct messages).
-- Copy direction (adapted from prototype): *"See the story you're hearing. Every book gets a transcript, a cast of characters and illustrated chapters — made on this device, with your own Gemini key. Your audio never leaves your hands."*
+- Copy direction (adapted from prototype): *"See the story you're hearing. Connect to your Diorama server and sign in with your Audiobookshelf account. Every book gets a transcript, a cast of characters and illustrated chapters."*
 
 ### 3.2 Onboarding (3 steps)
+
+Through a Diorama server only the art style and summary are shown: the server has its own speech model and Gemini key.
 
 1. **Speech model.** Card picker with honest size/speed/accuracy pips and download manager (progress, byte readout, ETA, cancel, resumable). See throughput table §6.8 — **Small (quantized) is the recommended default**; Medium carries a "flagship phones, slower than real-time at high listening speeds" warning; Large is labeled "overnight, plugged in" (see Open Questions §11).
 2. **Gemini API key.** Paste field + "where do I get this?" link; a validation call (cheap text ping) confirms the key before continuing; key goes to secure storage only. Art style choice: **Storybook / Painterly / Ink** ("applies to newly processed books").
@@ -72,13 +76,13 @@ Skippable: users can decline the companion setup and use the app as a player; on
 ### 3.5 Character page
 
 - 4:5 portrait (slight tilt, per design system), name, "`{role} · first heard Ch. n, HH:MM:SS`".
-- **Versioned description:** the bio shown is the newest version whose `as_of_chapter ≤` the furthest unlocked chapter — it visibly evolves as the user listens (§6.6).
+- **Versioned description:** the bio shown is the newest version whose `as_of_chapter ≤` the last chapter heard to its end — it visibly evolves as the user listens (§6.6). Before that: "Their description unlocks when you finish Ch. n."
 - **Appears in:** chip list of unlocked chapters + a dashed "+ later, sealed" chip when more exist.
 - **Other looks:** 3 alternate portraits (3:4), generated lazily (§6.7) — "drawing…" placeholders until ready, with an on-demand generate affordance.
 
 ### 3.6 Chapter page
 
-- Chapter art hero, `CH. NN · HH:MM:SS · duration` mono line, title, one-line spoiler-safe summary.
+- Chapter art hero, `CH. NN · HH:MM:SS · duration` mono line, title, one-line summary. Art and summary unlock when the chapter is finished.
 - **In this chapter:** circular avatars of unlocked characters appearing in the chapter.
 - **From the transcript:** 3–4 timestamped excerpt lines (mono timestamp gutter).
 - **▶ Listen from here:** seeks to chapter start, starts playback, opens player.
@@ -109,7 +113,7 @@ Represents the pipeline of §6 truthfully — per-chapter and playhead-driven, n
 
 ### 3.9 Settings
 
-- **Server card:** status dot, URL, "Signed in as {user} · {n} books", Sign out (clears token; keeps local companion data with a confirm-on-signout note).
+- **Server card:** status dot (red when the Diorama server is unreachable), URL, where books are processed, "Signed in as {user} · {n} books", Sign out (clears token; keeps local companion data with a confirm-on-signout note).
 - **Companion:**
   - **Spoiler protection** toggle (global; per-book override is a later phase).
   - **Gemini API key:** masked display, replace/rotate, re-validate; remove key (pauses generation jobs).
@@ -160,7 +164,7 @@ Local DB: **Drift** (SQLite). IDs are client-generated UUIDs; every row carries 
 **Core invariants:**
 - **Spoiler gate:** `unlocked(t) = !spoilerProtection || t ≤ furthest_position_ms`. Enforced in the repository layer — widgets can never query sealed data.
 - **Progress is monotonic:** `furthest_position = max(local furthest, ABS server position)`; scrubbing backward never re-seals content. Current position syncs both ways with ABS (session sync while streaming, progress PATCH otherwise).
-- **Versioned descriptions:** UI shows the entity version with the greatest `as_of_chapter ≤` furthest unlocked chapter.
+- **Summaries, chapter art and descriptions wait for the end of their chapter:** they are made from the whole chapter, so UI shows a summary, its art, and the entity version with the greatest `as_of_chapter`, only for chapters heard to the end. Name, role and portrait unlock at first-heard.
 
 ---
 
@@ -208,7 +212,7 @@ whisper.cpp via the `whisper_ggml` package in a dedicated isolate; 4 threads for
 **One Gemini text call per chapter** (structured output via `responseSchema`), input = chapter N transcript + the **compact registry**: all entities known as of chapter N−1 (`{id, canonical_name, aliases, kind, one_line_descriptor, last_seen_chapter}` — ~2–4 k tokens even for long books). Output = chapter summary + `mentions[]`: `{registry_id|null, surface_name, is_new, kind, role, first_mention_quote (verbatim ≤12 words), updated_descriptor, description_as_of_now}`.
 
 - **Dedup:** the model resolves aliases ("Liz" = "Elizabeth Bennet") because the registry is in context. Deterministic post-pass normalizes names; auto-merge only when the model returned an existing `registry_id`; ambiguous cases become new entities with `possible_alias_of` (kept separate in v1; merge affordance later).
-- **Timestamps are never model-generated:** the verbatim `first_mention_quote` is located in the chapter's transcript segments (fuzzy substring) → segment start = `first_heard_at`; fallback = chapter start.
+- **Timestamps are never model-generated:** the verbatim `first_mention_quote` is located in the chapter's transcript segments (fuzzy substring) → segment start = `first_heard_at`; fallback = where the name is first spoken, then the chapter end.
 - **Spoiler safety is structural:** the model physically never receives text beyond chapter N, so summaries and `description_as_of_now` cannot leak. Each chapter's description is stored as a new `entity_versions` row — bios evolve with the story for free.
 
 ### 6.7 Image generation: lazy and playhead-gated
@@ -255,7 +259,7 @@ Add book → tap play: **streaming starts in seconds.** In parallel: file 1 down
 
 - **Time-to-first-value:** first unlock before end of chapter 1 (flagship, Wi-Fi, small model, ≤45-min chapter).
 - **Performance:** cold start < 2 s; player control response < 100 ms; 60 fps on library/detail scrolling; transcript overlay updates without jank.
-- **Security — OWASP MASVS-L1 alignment:** secrets (ABS token, Gemini key) only in platform secure storage (Keychain `whenUnlockedThisDeviceOnly` / Android EncryptedSharedPreferences); TLS by default with frictioned, visible LAN-HTTP opt-in; certificate validation never disabled; all Gemini responses schema-validated before persisting; server URL input validated (scheme allowlist, no embedded credentials); logs scrub tokens/keys/auth URLs; no secrets in crash reports; transcripts and generated art stay on-device — the only egress is transcript text to the user's own Gemini key.
+- **Security — OWASP MASVS-L1 alignment:** secrets (ABS token, Gemini key) only in platform secure storage (Keychain `whenUnlockedThisDeviceOnly` / Android EncryptedSharedPreferences); TLS by default with frictioned, visible LAN-HTTP opt-in; certificate validation never disabled; all Gemini responses schema-validated before persisting; server URL input validated (scheme allowlist, no embedded credentials); logs scrub tokens/keys/auth URLs; no secrets in crash reports; transcripts and generated art stay on the user's own device and Diorama server — the only egress is transcript text (and audio, when Gemini transcription is chosen) to the user's own Gemini key; the Diorama server relays ABS credentials without storing or logging them.
 - **Privacy:** no analytics in v1; a plain-language privacy summary in Settings → About.
 - **Accessibility:** WCAG AA contrast in both themes (accent-on-paper combinations audited); dynamic type throughout; screen-reader semantics for sealed cards ("Locked — keep listening to meet this character"); reduced-motion variant of unlock toasts and press animations; 44 pt minimum touch targets.
 - **Resilience:** every pipeline stage resumable after force-kill; airplane-mode mid-pipeline degrades gracefully (local stages continue, network stages queue); storage-full handled with a clear budget prompt.
@@ -264,6 +268,8 @@ Add book → tap play: **streaming starts in seconds.** In parallel: file 1 down
 ---
 
 ## 8. ABS API surface (v1)
+
+Same paths in both modes: the Diorama server proxies `/login`, `/auth/*` and `/api/*` to ABS; its own routes are under `/diorama/` (`server/API.md`).
 
 `POST /login` (→ user + token) · `GET /api/libraries` · `GET /api/libraries/{id}/items` (paginated, series) · `GET /api/items/{id}?expanded=1` (→ chapters[], audioFiles[], metadata) · `GET /api/items/{id}/cover` · `POST /api/items/{id}/play` (→ session + stream URLs) · `POST /api/session/{id}/sync` (streaming progress) · `GET/PATCH /api/me/progress/{itemId}` · `GET /api/items/{id}/file/{fileId}` (download). Single server, single library selection in v1; multi-server later.
 
@@ -287,7 +293,7 @@ Phases 3–4 may overlap; 5 waits for 3.
 
 ## 10. Out of scope (v1) / later phases
 
-- **PocketBase backend:** cross-device sync of companion data, accounts, payments/entitlements, **cloud processing** (the real answer to iOS background limits and to the prototype's Premium/$6.99/40-hr model). v1 builds the seams: all repositories are abstract interfaces with local impls; client-generated UUIDs + `updated_at` on every row; `AiProvider` interface (local Gemini REST today, remote later); `EntitlementService` interface with an `AlwaysEntitled` v1 impl gating "add to companion" and model tiers.
+- **PocketBase backend:** payments/entitlements only (the prototype's Premium/$6.99/40-hr model). Sync of companion data and off-device processing, the answer to iOS background limits, are covered by the self-hosted Diorama server. v1 builds the seams: all repositories are abstract interfaces with local impls; client-generated UUIDs + `updated_at` on every row; `AiProvider` interface (local Gemini REST today, remote later); `EntitlementService` interface with an `AlwaysEntitled` v1 impl gating "add to companion" and model tiers.
 - **Web & desktop** targets (web = player/viewer once sync exists).
 - **Scenes as a distinct entity** (multiple scenes per chapter with own art/summary) — v1's chapter art is the scene illustration.
 - Bookmarks & notes, per-book spoiler override, entity merge UI, multi-provider AI, multi-server/multi-library, podcasts, CarPlay/Android Auto beyond the standard media session, Cast/AirPlay, cover-derived UI theming.

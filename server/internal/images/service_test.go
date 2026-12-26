@@ -92,4 +92,13 @@ func TestGenerateForChapter(t *testing.T) {
 	if len(gen.prompts) != 3 {
 		t.Fatalf("cached images regenerated (%d calls)", len(gen.prompts))
 	}
+
+	// A chapter without speech has no summary and costs nothing.
+	st.EnqueueChapters(ctx, "b2", []store.Chapter{{Idx: 1, Title: "End Credits", StartMs: 1000, EndMs: 2000}}, nil)
+	if err := svc.GenerateForChapter(ctx, "b2", 1, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(gen.prompts) != 3 {
+		t.Fatal("drew art for a silent chapter")
+	}
 }

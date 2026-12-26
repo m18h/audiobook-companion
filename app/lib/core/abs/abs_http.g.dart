@@ -8,19 +8,22 @@ part of 'abs_http.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Authenticated dio for the connected server: Bearer token on every request
-/// + single-flight refresh-on-401 with one retry.
+/// Authenticated dio for the connected server (a Diorama server fronting
+/// ABS, or ABS itself): Bearer token on every request + single-flight
+/// refresh-on-401 with one retry.
 
 @ProviderFor(absDio)
 final absDioProvider = AbsDioProvider._();
 
-/// Authenticated dio for the connected server: Bearer token on every request
-/// + single-flight refresh-on-401 with one retry.
+/// Authenticated dio for the connected server (a Diorama server fronting
+/// ABS, or ABS itself): Bearer token on every request + single-flight
+/// refresh-on-401 with one retry.
 
 final class AbsDioProvider extends $FunctionalProvider<Dio, Dio, Dio>
     with $Provider<Dio> {
-  /// Authenticated dio for the connected server: Bearer token on every request
-  /// + single-flight refresh-on-401 with one retry.
+  /// Authenticated dio for the connected server (a Diorama server fronting
+  /// ABS, or ABS itself): Bearer token on every request + single-flight
+  /// refresh-on-401 with one retry.
   AbsDioProvider._()
     : super(
         from: null,

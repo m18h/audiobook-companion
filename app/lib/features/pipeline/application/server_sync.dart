@@ -59,7 +59,7 @@ class ServerQueueState {
 /// Content is book-level and NOT spoiler-gated on the wire — the gate stays
 /// in this app's repository layer, exactly as for on-device processing.
 ///
-/// Polls `/api/status` every [_activeEvery] while server work is in flight,
+/// Polls `/diorama/status` every [_activeEvery] while server work is in flight,
 /// [_idleEvery] otherwise; stops while the app is backgrounded.
 @Riverpod(keepAlive: true)
 class ServerSync extends _$ServerSync {

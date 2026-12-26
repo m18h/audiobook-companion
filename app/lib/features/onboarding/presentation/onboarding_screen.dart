@@ -15,6 +15,8 @@ import '../../settings/domain/app_settings.dart';
 
 enum _DlState { idle, downloading, done }
 
+enum _Step { model, key, style }
+
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -23,7 +25,17 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  int _step = 0;
+  int _index = 0;
+
+  /// A Diorama server brings its own speech model and Gemini key, so only
+  /// the art style is left to choose.
+  late final List<_Step> _steps =
+      ref.read(settingsControllerProvider).viaDiorama
+          ? const [_Step.style]
+          : _Step.values;
+
+  _Step get _step => _steps[_index];
+  bool get _isLast => _index == _steps.length - 1;
   SpeechModelTier _model = SpeechModelTier.small;
   _DlState _dl = _DlState.idle;
   double _dlProgress = 0;
@@ -131,14 +143,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   bool get _canNext => switch (_step) {
-        0 => _dl == _DlState.done,
-        1 => true, // Gemini key is skippable; generation just stays off.
-        _ => true,
+        _Step.model => _dl == _DlState.done,
+        // Gemini key is skippable; generation just stays off.
+        _Step.key || _Step.style => true,
       };
 
   void _next() {
-    if (_step < 2) {
-      setState(() => _step++);
+    if (!_isLast) {
+      setState(() => _index++);
       return;
     }
     // Dismiss the keyboard and let this frame finish before mutations that
@@ -148,8 +160,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final settings = ref.read(settingsControllerProvider.notifier);
-      settings.setSpeechModel(_model);
-      settings.setGeminiKeySet(_keyValid);
+      if (_steps.contains(_Step.model)) {
+        settings.setSpeechModel(_model);
+        settings.setGeminiKeySet(_keyValid);
+      }
       settings.setArtStyle(_artStyle);
       settings.completeOnboarding();
     });
@@ -168,46 +182,50 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('STEP ${_step + 1} OF 3', style: neo.mono(10)),
-                  const SizedBox(height: 8),
+                  if (_steps.length > 1) ...[
+                    Text('STEP ${_index + 1} OF ${_steps.length}',
+                        style: neo.mono(10)),
+                    const SizedBox(height: 8),
+                  ],
                   Text(
                     switch (_step) {
-                      0 => 'Pick a speech model',
-                      1 => 'Your Gemini key',
-                      _ => 'Almost ready',
+                      _Step.model => 'Pick a speech model',
+                      _Step.key => 'Your Gemini key',
+                      _Step.style => 'Almost ready',
                     },
                     style: neo.display(26, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     switch (_step) {
-                      0 =>
+                      _Step.model =>
                         'Books are transcribed on this device. Bigger models hear '
                             'more, smaller ones keep up with fast listening.',
-                      1 =>
+                      _Step.key =>
                         'Characters, places and art are generated with your own '
                             'Google Gemini API key. You can add it later in Settings.',
-                      _ => 'Choose how new books should be illustrated.',
+                      _Step.style =>
+                        'Choose how new books should be illustrated.',
                     },
                     style: neo.body(14, color: neo.muted, height: 1.4),
                   ),
                   const SizedBox(height: 22),
                   switch (_step) {
-                    0 => _modelStep(neo),
-                    1 => _keyStep(neo),
-                    _ => _styleStep(neo),
+                    _Step.model => _modelStep(neo),
+                    _Step.key => _keyStep(neo),
+                    _Step.style => _styleStep(neo),
                   },
                   const SizedBox(height: 24),
                   Row(
                     children: [
-                      if (_step > 0)
+                      if (_index > 0)
                         NeoButton(
                           label: 'Back',
                           style: NeoButtonStyle.outline,
-                          onTap: () => setState(() => _step--),
+                          onTap: () => setState(() => _index--),
                         ),
                       const Spacer(),
-                      if (_step == 1 && !_keyValid)
+                      if (_step == _Step.key && !_keyValid)
                         Padding(
                           padding: const EdgeInsets.only(right: 12),
                           child: NeoButton(
@@ -217,7 +235,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                         ),
                       NeoButton(
-                        label: _step == 2 ? 'Start listening' : 'Continue',
+                        label: _isLast ? 'Start listening' : 'Continue',
                         onTap: _canNext ? _next : null,
                       ),
                     ],
@@ -421,10 +439,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _summaryRow(neo, 'Speech model',
-                  '${_model.label} · ${_model.size}'),
-              _summaryRow(
-                  neo, 'Gemini key', _keyValid ? 'Validated' : 'Not set'),
+              if (_steps.contains(_Step.model)) ...[
+                _summaryRow(neo, 'Speech model',
+                    '${_model.label} · ${_model.size}'),
+                _summaryRow(
+                    neo, 'Gemini key', _keyValid ? 'Validated' : 'Not set'),
+              ] else
+                _summaryRow(neo, 'Processing', 'On your Diorama server'),
               _summaryRow(neo, 'Art style', _artStyle.label),
               _summaryRow(neo, 'Spoiler protection', 'On'),
             ],

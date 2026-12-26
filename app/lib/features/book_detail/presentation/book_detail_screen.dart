@@ -18,6 +18,7 @@ import '../../library/domain/book.dart';
 import '../../library/presentation/widgets/cover_art.dart';
 import '../../pipeline/application/pipeline_controller.dart';
 import '../../pipeline/application/pipeline_providers.dart';
+import '../../../core/diorama/diorama_api.dart' show DioramaUnreachable;
 import '../../pipeline/application/pipeline_service.dart';
 import '../../player/application/player_controller.dart';
 import '../../player/application/progress_controller.dart';
@@ -155,12 +156,13 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                             style: neo.mono(10),
                           ),
                           const SizedBox(height: 12),
-                          Row(
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               _ProcessButton(bookId: widget.bookId),
-                              const SizedBox(width: 10),
                               _MarkReadButton(book: book),
-                              const SizedBox(width: 10),
                               _PlayButton(
                                 // Enabled once playback exists (mock demo
                                 // for now; just_audio next).
@@ -288,6 +290,10 @@ class _ProcessButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(companionStatusProvider(bookId));
+    // The server stops a running job before wiping the book; the on-device
+    // loop can't, so there a book has to finish first.
+    final canRestart =
+        ref.watch(settingsControllerProvider.select((s) => s.viaDiorama));
 
     final String processingLabel;
     if (mockSignedIn) {
@@ -319,9 +325,9 @@ class _ProcessButton extends ConsumerWidget {
               : 'Queued on your Diorama server',
           ProcessTarget.device =>
             re ? 'Re-processing from the top' : 'Added to the queue',
-          ProcessTarget.deviceFallback =>
-            'Server unreachable — processing on this device',
         });
+      } on DioramaUnreachable {
+        toasts.show('Can’t reach your Diorama server — try again later');
       } catch (e) {
         toasts.show('Couldn’t start processing');
       }
@@ -341,8 +347,9 @@ class _ProcessButton extends ConsumerWidget {
           : NeoButtonStyle.outline,
       onTap: switch (status) {
         CompanionStatus.none => () => start(re: false),
-        // Failed = plain retry; a finished book asks what to redo.
-        CompanionStatus.failed => () => start(re: true),
+        // Failed = only the failed steps run again; a finished book asks
+        // what to redo.
+        CompanionStatus.failed => () => start(re: false),
         CompanionStatus.ready => () async {
             final choice = await _showReprocessSheet(context);
             switch (choice) {
@@ -368,10 +375,57 @@ class _ProcessButton extends ConsumerWidget {
                 break;
             }
           },
-        _ => null,
+        CompanionStatus.queued ||
+        CompanionStatus.paused ||
+        CompanionStatus.processing =>
+          canRestart
+              ? () async {
+                  if (await _confirmRestart(context)) await start(re: true);
+                }
+              : null,
       },
     );
   }
+}
+
+/// Restarting mid-run throws away finished work, so ask first.
+Future<bool> _confirmRestart(BuildContext context) async {
+  final neo = context.neo;
+  final restart = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: neo.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+    ),
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Start this book over?',
+                style: neo.display(18, weight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text('Stops the current run and discards what it has made so far.',
+                style: neo.body(12, color: neo.muted)),
+            const SizedBox(height: 16),
+            NeoButton(
+              label: 'Start over',
+              onTap: () => Navigator.of(sheet).pop(true),
+            ),
+            const SizedBox(height: 10),
+            NeoButton(
+              label: 'Keep going',
+              style: NeoButtonStyle.outline,
+              onTap: () => Navigator.of(sheet).pop(false),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return restart ?? false;
 }
 
 enum _ReprocessChoice { transcript, images }

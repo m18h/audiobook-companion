@@ -30,10 +30,11 @@ class RoutedTranscriptionEngine implements TranscriptionEngine {
 
   @override
   Future<List<EngineSegment>> transcribeFile(
-    String audioPath, {
+    AudioClip audio, {
     required SpeechModelTier tier,
+    TranscriptionHints hints = const TranscriptionHints(),
     void Function(int percent)? onProgress,
   }) async =>
-      (await cloudWanted() ? cloud : local).transcribeFile(audioPath,
-          tier: tier, onProgress: onProgress);
+      (await cloudWanted() ? cloud : local).transcribeFile(audio,
+          tier: tier, hints: hints, onProgress: onProgress);
 }

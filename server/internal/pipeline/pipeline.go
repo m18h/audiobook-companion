@@ -157,7 +157,7 @@ func (s *Service) Pump() {
 	}
 }
 
-// --- state for /api/status ---------------------------------------------------
+// --- state for /diorama/status ---------------------------------------------------
 
 func (s *Service) Paused() bool {
 	s.mu.Lock()
@@ -202,27 +202,6 @@ func (s *Service) jobTypes() []string {
 		return store.JobOrder
 	}
 	return store.JobOrder[:3]
-}
-
-// ChaptersFromItem maps ABS item detail to chapters: chapter == file when
-// the counts line up (ABS derives chapters from files); otherwise one
-// synthesized chapter per file from cumulative durations.
-func ChaptersFromItem(d abs.ItemDetail) []store.Chapter {
-	files := d.AudioFiles
-	out := make([]store.Chapter, 0, len(files))
-	if len(d.Chapters) > 0 && len(d.Chapters) == len(files) {
-		for i, f := range files {
-			c := d.Chapters[i]
-			out = append(out, store.Chapter{Idx: i, Title: c.Title, StartMs: c.StartMs, EndMs: c.EndMs, AudioIno: new(f.Ino)})
-		}
-		return out
-	}
-	var offset int64
-	for i, f := range files {
-		out = append(out, store.Chapter{Idx: i, Title: fmt.Sprintf("Part %d", i+1), StartMs: offset, EndMs: offset + f.DurationMs, AudioIno: new(f.Ino)})
-		offset += f.DurationMs
-	}
-	return out
 }
 
 // Process enqueues a book: insert-or-ignore chapters and jobs; an existing

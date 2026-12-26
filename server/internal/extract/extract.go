@@ -8,6 +8,7 @@ package extract
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -21,11 +22,11 @@ import (
 )
 
 // PromptVersion: bump when the extraction prompt changes.
-const PromptVersion = 1
+const PromptVersion = 3
 
-// maxTranscriptChars caps the transcript sent per chapter (~60k chars is
-// well within flash-lite's window).
-const maxTranscriptChars = 60000
+// maxTranscriptChars caps the transcript sent per chapter: about 3.5 hours
+// of narration (~50k tokens). Text past it is not analysed.
+const maxTranscriptChars = 200_000
 
 var schema = map[string]any{
 	"type": "OBJECT",
@@ -45,17 +46,30 @@ var schema = map[string]any{
 					"descriptor":            map[string]any{"type": "STRING"},
 					"description_as_of_now": map[string]any{"type": "STRING"},
 				},
-				"required": []string{"surface_name", "is_new", "kind", "descriptor", "description_as_of_now"},
+				// Everything: the model leaves optional fields out.
+				"required": []string{"registry_id", "surface_name", "is_new", "kind", "role", "first_mention_quote", "descriptor", "description_as_of_now"},
 			},
 		},
 	},
 	"required": []string{"chapter_summary", "mentions"},
 }
 
-func prompt(registryJSON string, chapterNumber int, transcript string) string {
+func prompt(title, author, registryJSON string, chapterNumber int, transcript string) string {
 	return fmt.Sprintf(`You are analyzing an audiobook transcript, one chapter at a time, to build a
-spoiler-safe companion. You are given chapter %[1]d ONLY. Do not
-invent information beyond this transcript.
+spoiler-safe companion. You are given chapter %[1]d ONLY.
+
+BOOK: %[4]q by %[5]q. If you know this book, use that ONLY to spell names
+correctly. Everything else must come from the transcript below: never state
+or hint at anything that is not in it.
+
+The transcript is automatic speech recognition. Names are often misspelled,
+and the same name can be spelled differently from line to line and from
+chapter to chapter ("Siobhan", "Shivon", "Chevonne").
+
+Some of it may not be the story: credits, publisher announcements, adverts,
+and trailers or excerpts for OTHER books. Leave all of that out of both the
+summary and the mentions. If nothing here belongs to this book's story, return
+an empty chapter_summary and no mentions.
 
 KNOWN ENTITIES so far (registry; may be empty):
 %[2]s
@@ -63,22 +77,28 @@ KNOWN ENTITIES so far (registry; may be empty):
 TASK:
 1. Write chapter_summary: ONE sentence summarizing this chapter, revealing
    nothing beyond it.
-2. List mentions: every named character and significant place appearing in
-   THIS chapter.
-   - If an entry matches a registry entity (names, nicknames, titles refer to
-     the same one), set registry_id to that id and is_new=false.
-   - Otherwise is_new=true (omit registry_id).
-   - surface_name: the name as used in this chapter.
-   - role: 2-4 words (e.g. "knight of Charlemagne", "capital city").
-   - first_mention_quote: a VERBATIM snippet of ≤12 consecutive words from
-     the transcript where the entity is first mentioned in this chapter.
+2. List mentions: every named character and significant place that appears or
+   is talked about in THIS chapter. Include the narrator when they are a
+   character, and every registry entity that returns. One entry per entity.
+   - First compare with the registry. A name that sounds alike, a nickname, a
+     surname or a title can all mean a known entity: weigh who they are and
+     who they are with. On a match set registry_id to that id and
+     is_new=false.
+   - Only when no known entity fits: is_new=true and registry_id="".
+   - surface_name: the name, correctly spelled.
+   - role: 2-4 words introducing them as at their first appearance (e.g.
+     "knight of Charlemagne", "capital city"). Never something that is only
+     revealed later in the chapter.
+   - first_mention_quote: a snippet of ≤12 consecutive words from the
+     transcript where the entity is first mentioned in this chapter, copied
+     EXACTLY as transcribed, misspellings included.
    - descriptor: one line (≤12 words) describing the entity as of now.
    - description_as_of_now: 2-3 sentences describing the entity using ONLY
      what a listener knows by the END of this chapter.
 
 TRANSCRIPT OF CHAPTER %[1]d:
 %[3]s
-`, chapterNumber, registryJSON, transcript)
+`, chapterNumber, registryJSON, transcript, title, author)
 }
 
 // Generator is the Gemini seam.
@@ -89,8 +109,9 @@ type Generator interface {
 // Store is the persistence seam (implemented by *store.Store).
 type Store interface {
 	SegmentsOfChapter(ctx context.Context, bookID string, chapterIdx int) ([]store.Segment, error)
-	Chapter(ctx context.Context, bookID string, idx int) (store.Chapter, error)
 	Entities(ctx context.Context, bookID string) ([]store.Entity, error)
+	VersionsForBook(ctx context.Context, bookID string) ([]store.EntityVersion, error)
+	LibraryBook(ctx context.Context, id string) (store.LibraryBook, error)
 	ApplyExtraction(ctx context.Context, bookID string, chapterIdx int, summary string, entities []store.Entity, versions []store.EntityVersion) error
 }
 
@@ -198,10 +219,6 @@ func (s *Service) ExtractChapter(ctx context.Context, bookID string, chapterIdx 
 	if err != nil || len(segments) == 0 {
 		return err
 	}
-	var chapterStart int64
-	if ch, err := s.store.Chapter(ctx, bookID, chapterIdx); err == nil {
-		chapterStart = ch.StartMs
-	}
 
 	var b strings.Builder
 	for _, sg := range segments {
@@ -223,13 +240,25 @@ func (s *Service) ExtractChapter(ctx context.Context, bookID string, chapterIdx 
 		Aliases    []string `json:"aliases"`
 		Descriptor string   `json:"descriptor"`
 	}
+	latest, err := s.latestDescriptors(ctx, bookID, chapterIdx)
+	if err != nil {
+		return err
+	}
 	reg := make([]regEntry, 0, len(registry))
 	for _, e := range registry {
-		reg = append(reg, regEntry{ID: e.ID, Name: e.Name, Kind: e.Kind, Aliases: nonNil(e.Aliases), Descriptor: e.Role})
+		descriptor := latest[e.ID]
+		if descriptor == "" {
+			descriptor = e.Role
+		}
+		reg = append(reg, regEntry{ID: e.ID, Name: e.Name, Kind: e.Kind, Aliases: nonNil(e.Aliases), Descriptor: descriptor})
 	}
 	regJSON, _ := json.Marshal(reg)
 
-	raw, err := s.generateWithRetry(ctx, prompt(string(regJSON), chapterIdx+1, b.String()))
+	book, err := s.store.LibraryBook(ctx, bookID)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	raw, err := s.generateWithRetry(ctx, prompt(book.Title, book.Author, string(regJSON), chapterIdx+1, b.String()))
 	if err != nil {
 		return err
 	}
@@ -238,12 +267,29 @@ func (s *Service) ExtractChapter(ctx context.Context, bookID string, chapterIdx 
 		return err
 	}
 
-	m := newMerger(registry, segments, chapterIdx, chapterStart, s.NewID)
+	m := newMerger(registry, segments, chapterIdx, s.NewID)
 	for _, mention := range res.Mentions {
 		m.apply(mention)
 	}
 	entities, versions := m.changes()
 	return s.store.ApplyExtraction(ctx, bookID, chapterIdx, res.ChapterSummary, entities, versions)
+}
+
+// latestDescriptors maps each entity to its newest one-line descriptor from
+// before chapterIdx.
+func (s *Service) latestDescriptors(ctx context.Context, bookID string, chapterIdx int) (map[string]string, error) {
+	versions, err := s.store.VersionsForBook(ctx, bookID)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	asOf := map[string]int{}
+	for _, v := range versions {
+		if prev, ok := asOf[v.EntityID]; v.AsOfChapter < chapterIdx && (!ok || v.AsOfChapter > prev) {
+			asOf[v.EntityID], out[v.EntityID] = v.AsOfChapter, v.Descriptor
+		}
+	}
+	return out, nil
 }
 
 // generateWithRetry waits out rate limits in-service (up to 3 retries)
@@ -275,14 +321,13 @@ type merger struct {
 	vOrder       []string
 	segments     []store.Segment
 	chapterIdx   int
-	chapterStart int64
 	newID        func() string
 }
 
-func newMerger(reg []store.Entity, segs []store.Segment, chapterIdx int, chapterStart int64, newID func() string) *merger {
+func newMerger(reg []store.Entity, segs []store.Segment, chapterIdx int, newID func() string) *merger {
 	m := &merger{
 		byID: map[string]*store.Entity{}, touched: map[string]bool{}, versions: map[string]store.EntityVersion{},
-		segments: segs, chapterIdx: chapterIdx, chapterStart: chapterStart, newID: newID,
+		segments: segs, chapterIdx: chapterIdx, newID: newID,
 	}
 	for i := range reg {
 		e := reg[i]
@@ -330,7 +375,9 @@ func (m *merger) apply(x Mention) {
 			existing.ChapterIdxs = append(existing.ChapterIdxs, m.chapterIdx)
 			sort.Ints(existing.ChapterIdxs)
 		}
-		if role != "" {
+		// The role is shown as soon as the entity is met, so it stays the
+		// introduction; later developments live in the gated versions.
+		if existing.Role == "" {
 			existing.Role = role
 		}
 		m.touch(existing.ID)
@@ -338,14 +385,9 @@ func (m *merger) apply(x Mention) {
 		return
 	}
 
-	// Quote → timestamp anchoring (never model-generated times).
-	heard := m.chapterStart
-	if at, ok := AnchorQuote(m.segments, quote); ok {
-		heard = at
-	}
 	e := &store.Entity{
 		ID: m.newID(), Kind: kind, Name: surface, Role: role,
-		FirstHeardMs: heard, FirstChapterIdx: m.chapterIdx,
+		FirstHeardMs: FirstHeard(m.segments, quote, surface), FirstChapterIdx: m.chapterIdx,
 		Aliases: []string{}, ChapterIdxs: []int{m.chapterIdx},
 	}
 	m.byID[e.ID] = e
@@ -428,6 +470,23 @@ func AnchorQuote(segments []store.Segment, quote string) (int64, bool) {
 		}
 	}
 	return 0, false
+}
+
+// FirstHeard is when an entity is first mentioned (never a model-generated
+// time): where its quote is, else where its name is first spoken, else the
+// chapter's last segment. Too late is safe, too early is a spoiler.
+func FirstHeard(segments []store.Segment, quote, name string) int64 {
+	if at, ok := AnchorQuote(segments, quote); ok {
+		return at
+	}
+	// Case-sensitive: many names are also ordinary words.
+	re := regexp.MustCompile(`\b` + regexp.QuoteMeta(name) + `\b`)
+	for _, s := range segments {
+		if re.MatchString(s.Text) {
+			return s.StartMs
+		}
+	}
+	return segments[len(segments)-1].StartMs
 }
 
 func contains(xs []string, s string) bool {

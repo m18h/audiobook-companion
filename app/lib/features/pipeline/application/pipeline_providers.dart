@@ -184,7 +184,9 @@ RealQueueView realQueueView(Ref ref) {
     if (j.state == 'done') weightDone += w;
   }
 
-  final onServer = current?.onServer ?? false;
+  // Nothing running: where the next book would go.
+  final bool onServer = current?.onServer ??
+      ref.watch(settingsControllerProvider.select((s) => s.viaDiorama));
   final sameProcessor = {
     for (final r in rows)
       if (r.onServer == onServer) r.bookId,

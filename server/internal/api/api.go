@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -45,6 +46,7 @@ type Server struct {
 	Store            *store.Store
 	Pipeline         Pipeline
 	Auth             Auth
+	ABSURL           *url.URL // proxied for absRoutes
 	DataDir          string
 	Transcriber      string
 	GeminiConfigured bool
@@ -60,13 +62,17 @@ func (s *Server) Handler() http.Handler {
 	}
 
 	mux.HandleFunc("GET /healthz", s.healthz)
-	mux.Handle("GET /api/status", authed(s.status))
-	mux.Handle("POST /api/pipeline/pause", authed(s.setPaused(true)))
-	mux.Handle("POST /api/pipeline/resume", authed(s.setPaused(false)))
-	mux.Handle("POST /api/books/{bookId}/process", book(s.process))
-	mux.Handle("POST /api/books/{bookId}/reprocess", book(s.reprocess))
-	mux.Handle("GET /api/books/{bookId}/companion", book(s.companion))
-	mux.Handle("GET /api/books/{bookId}/images/{imageId}", book(s.image))
+	mux.Handle("GET /diorama/status", authed(s.status))
+	mux.Handle("POST /diorama/pipeline/pause", authed(s.setPaused(true)))
+	mux.Handle("POST /diorama/pipeline/resume", authed(s.setPaused(false)))
+	mux.Handle("POST /diorama/books/{bookId}/process", book(s.process))
+	mux.Handle("POST /diorama/books/{bookId}/reprocess", book(s.reprocess))
+	mux.Handle("GET /diorama/books/{bookId}/companion", book(s.companion))
+	mux.Handle("GET /diorama/books/{bookId}/images/{imageId}", book(s.image))
+	proxy := newABSProxy(s.ABSURL, s.Log)
+	for _, route := range absRoutes {
+		mux.Handle(route, proxy)
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusNotFound, "no such route")
 	})
@@ -173,7 +179,8 @@ func toBookDTO(b store.Book, jobs []store.Job) bookDTO {
 
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, r, http.StatusOK, map[string]any{
-		"ok": true, "version": Version, "transcriber": s.Transcriber, "geminiConfigured": s.GeminiConfigured,
+		"app": "diorama", "ok": true, "version": Version,
+		"transcriber": s.Transcriber, "geminiConfigured": s.GeminiConfigured,
 	})
 }
 
@@ -465,6 +472,9 @@ type statusRecorder struct {
 	http.ResponseWriter
 	status int
 }
+
+// Unwrap lets the proxy flush streamed responses.
+func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func (s *statusRecorder) WriteHeader(code int) {
 	s.status = code

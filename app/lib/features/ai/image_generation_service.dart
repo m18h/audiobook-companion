@@ -66,25 +66,28 @@ class ImageGenerationService {
     );
     final refBytes = await _fetchReferences(refs);
 
-    // 1. Chapter art.
-    onActivity?.call('Drawing Ch. ${chapterIdx + 1}');
-    await _generate(
-      bookId: bookId,
-      kind: ImageKind.chapterArt,
-      targetId: 'ch$chapterIdx',
-      chapterIdx: chapterIdx,
-      refs: refs,
-      refBytes: refBytes,
-      prompt: buildImagePrompt(
+    // 1. Chapter art. No summary means no speech (credits, music): nothing
+    // to draw, so nothing to pay for.
+    if (chapter.summary.isNotEmpty) {
+      onActivity?.call('Drawing Ch. ${chapterIdx + 1}');
+      await _generate(
+        bookId: bookId,
         kind: ImageKind.chapterArt,
-        style: style,
-        bookTitle: book?.title ?? 'this book',
-        author: book?.author,
-        chapterNumber: chapterIdx + 1,
-        chapterTitle: chapter.title,
-        chapterSummary: chapter.summary,
-      ),
-    );
+        targetId: 'ch$chapterIdx',
+        chapterIdx: chapterIdx,
+        refs: refs,
+        refBytes: refBytes,
+        prompt: buildImagePrompt(
+          kind: ImageKind.chapterArt,
+          style: style,
+          bookTitle: book?.title ?? 'this book',
+          author: book?.author,
+          chapterNumber: chapterIdx + 1,
+          chapterTitle: chapter.title,
+          chapterSummary: chapter.summary,
+        ),
+      );
+    }
 
     // 2. Subjects introduced in this chapter.
     final entities = await _db.entitiesOf(bookId);

@@ -16,6 +16,10 @@ ExtractionService extractionService(Ref ref) => ExtractionService(
       ref.watch(geminiApiProvider),
     );
 
+/// Caps the transcript sent per chapter: about 3.5 hours of narration
+/// (~50k tokens). Text past it is not analysed.
+const kMaxTranscriptChars = 200000;
+
 /// One Gemini call per chapter: transcript + compact rolling registry in,
 /// chapter summary + entity mentions out. Spoiler-safe by construction —
 /// the model never sees text beyond the chapter being processed.
@@ -46,10 +50,14 @@ class ExtractionService {
             'descriptor': {'type': 'STRING'},
             'description_as_of_now': {'type': 'STRING'},
           },
+          // Everything: the model leaves optional fields out.
           'required': [
+            'registry_id',
             'surface_name',
             'is_new',
             'kind',
+            'role',
+            'first_mention_quote',
             'descriptor',
             'description_as_of_now'
           ],
@@ -59,15 +67,30 @@ class ExtractionService {
     'required': ['chapter_summary', 'mentions'],
   };
 
+  /// Same wording as the server's (`internal/extract`).
   String _prompt({
+    required String title,
+    required String author,
     required String registryJson,
     required int chapterNumber,
     required String transcript,
   }) =>
       '''
 You are analyzing an audiobook transcript, one chapter at a time, to build a
-spoiler-safe companion. You are given chapter $chapterNumber ONLY. Do not
-invent information beyond this transcript.
+spoiler-safe companion. You are given chapter $chapterNumber ONLY.
+
+BOOK: "$title" by "$author". If you know this book, use that ONLY to spell names
+correctly. Everything else must come from the transcript below: never state
+or hint at anything that is not in it.
+
+The transcript is automatic speech recognition. Names are often misspelled,
+and the same name can be spelled differently from line to line and from
+chapter to chapter ("Siobhan", "Shivon", "Chevonne").
+
+Some of it may not be the story: credits, publisher announcements, adverts,
+and trailers or excerpts for OTHER books. Leave all of that out of both the
+summary and the mentions. If nothing here belongs to this book's story, return
+an empty chapter_summary and no mentions.
 
 KNOWN ENTITIES so far (registry; may be empty):
 $registryJson
@@ -75,15 +98,21 @@ $registryJson
 TASK:
 1. Write chapter_summary: ONE sentence summarizing this chapter, revealing
    nothing beyond it.
-2. List mentions: every named character and significant place appearing in
-   THIS chapter.
-   - If an entry matches a registry entity (names, nicknames, titles refer to
-     the same one), set registry_id to that id and is_new=false.
-   - Otherwise is_new=true (omit registry_id).
-   - surface_name: the name as used in this chapter.
-   - role: 2-4 words (e.g. "knight of Charlemagne", "capital city").
-   - first_mention_quote: a VERBATIM snippet of ≤12 consecutive words from
-     the transcript where the entity is first mentioned in this chapter.
+2. List mentions: every named character and significant place that appears or
+   is talked about in THIS chapter. Include the narrator when they are a
+   character, and every registry entity that returns. One entry per entity.
+   - First compare with the registry. A name that sounds alike, a nickname, a
+     surname or a title can all mean a known entity: weigh who they are and
+     who they are with. On a match set registry_id to that id and
+     is_new=false.
+   - Only when no known entity fits: is_new=true and registry_id="".
+   - surface_name: the name, correctly spelled.
+   - role: 2-4 words introducing them as at their first appearance (e.g.
+     "knight of Charlemagne", "capital city"). Never something that is only
+     revealed later in the chapter.
+   - first_mention_quote: a snippet of ≤12 consecutive words from the
+     transcript where the entity is first mentioned in this chapter, copied
+     EXACTLY as transcribed, misspellings included.
    - descriptor: one line (≤12 words) describing the entity as of now.
    - description_as_of_now: 2-3 sentences describing the entity using ONLY
      what a listener knows by the END of this chapter.
@@ -97,19 +126,24 @@ $transcript
   Future<void> extractChapter(String bookId, int chapterIdx) async {
     final segments = await _db.segmentsOfChapter(bookId, chapterIdx);
     if (segments.isEmpty) return;
-    final chapter = (await _db.chaptersOf(bookId))
-        .where((c) => c.idx == chapterIdx)
-        .firstOrNull;
-    final chapterStartMs = chapter?.startMs ?? 0;
 
-    // Cap transcript length defensively (~60k chars ≈ well within flash-lite).
     final buffer = StringBuffer();
     for (final s in segments) {
-      if (buffer.length > 60000) break;
+      if (buffer.length > kMaxTranscriptChars) break;
       buffer.writeln(s.content);
     }
 
     final registry = await _db.entitiesOf(bookId);
+    // Newest one-line descriptor of each entity from before this chapter.
+    final latest = <String, EntityVersionRow>{};
+    for (final v in await _db.versionsForBook(bookId)) {
+      final prev = latest[v.entityId];
+      if (v.asOfChapter < chapterIdx &&
+          (prev == null || v.asOfChapter > prev.asOfChapter)) {
+        latest[v.entityId] = v;
+      }
+    }
+    final book = await _db.libraryBookById(bookId);
     final registryJson = jsonEncode([
       for (final e in registry)
         {
@@ -117,12 +151,17 @@ $transcript
           'name': e.name,
           'kind': e.kind,
           'aliases': jsonDecode(e.aliasesJson),
-          'descriptor': e.role,
+          'descriptor': switch (latest[e.id]?.descriptor) {
+            final d? when d.isNotEmpty => d,
+            _ => e.role,
+          },
         }
     ]);
 
     final result = await _generateWithRetry(
       prompt: _prompt(
+        title: book?.title ?? '',
+        author: book?.author ?? '',
         registryJson: registryJson,
         chapterNumber: chapterIdx + 1,
         transcript: buffer.toString(),
@@ -141,7 +180,6 @@ $transcript
       await _applyMention(
         bookId: bookId,
         chapterIdx: chapterIdx,
-        chapterStartMs: chapterStartMs,
         segments: segments,
         mention: m,
         registryById: byId,
@@ -152,7 +190,6 @@ $transcript
   Future<void> _applyMention({
     required String bookId,
     required int chapterIdx,
-    required int chapterStartMs,
     required List<TranscriptSegment> segments,
     required Map<String, dynamic> mention,
     required Map<String, EntityRow> registryById,
@@ -173,9 +210,6 @@ $transcript
         ? registryById[registryId]
         : null;
 
-    // Quote → timestamp anchoring (never model-generated times).
-    final mentionMs = anchorQuote(segments, quote) ?? chapterStartMs;
-
     if (existing != null) {
       final aliases =
           (jsonDecode(existing.aliasesJson) as List).cast<String>().toSet();
@@ -188,7 +222,9 @@ $transcript
         bookId: Value(existing.bookId),
         kind: Value(existing.kind),
         name: Value(existing.name),
-        role: Value(role.isNotEmpty ? role : existing.role),
+        // The role is shown as soon as the entity is met, so it stays the
+        // introduction; later developments live in the gated versions.
+        role: Value(existing.role.isEmpty ? role : existing.role),
         firstHeardMs: Value(existing.firstHeardMs),
         firstChapterIdx: Value(existing.firstChapterIdx),
         aliasesJson: Value(jsonEncode(aliases.toList())),
@@ -215,7 +251,6 @@ $transcript
       await _applyMention(
         bookId: bookId,
         chapterIdx: chapterIdx,
-        chapterStartMs: chapterStartMs,
         segments: segments,
         mention: {...mention, 'registry_id': byName.id, 'is_new': false},
         registryById: registryById,
@@ -223,6 +258,7 @@ $transcript
       return;
     }
 
+    final mentionMs = firstHeardMs(segments, quote, surface);
     final id = const Uuid().v4();
     await _db.upsertEntity(EntityRowsCompanion(
       id: Value(id),
@@ -262,13 +298,32 @@ $transcript
       {required String prompt}) async {
     for (var attempt = 0; ; attempt++) {
       try {
-        return await _gemini.generateJson(prompt: prompt, schema: _schema);
+        return await _gemini.generateJson(
+          prompt: prompt,
+          schema: _schema,
+          model: kGeminiExtractModel,
+          thinkingLevel: kGeminiExtractThinking,
+        );
       } on GeminiException catch (e) {
         if (!e.isRate || attempt >= 3) rethrow;
         await Future<void>.delayed(const Duration(seconds: 30));
       }
     }
   }
+}
+
+/// When an entity is first mentioned (never a model-generated time): where
+/// its quote is, else where its name is first spoken, else the chapter's
+/// last segment. Too late is safe, too early is a spoiler.
+int firstHeardMs(List<TranscriptSegment> segments, String quote, String name) {
+  final at = anchorQuote(segments, quote);
+  if (at != null) return at;
+  // Case-sensitive: many names are also ordinary words.
+  final re = RegExp('\\b${RegExp.escape(name)}\\b');
+  for (final s in segments) {
+    if (re.hasMatch(s.content)) return s.startMs;
+  }
+  return segments.last.startMs;
 }
 
 /// Locate a verbatim quote in the chapter's segments → global-timeline ms.

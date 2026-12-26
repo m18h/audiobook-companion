@@ -33,14 +33,15 @@ class WhisperGgmlEngine implements TranscriptionEngine {
 
   @override
   Future<List<EngineSegment>> transcribeFile(
-    String audioPath, {
+    AudioClip audio, {
     required SpeechModelTier tier,
+    TranscriptionHints hints = const TranscriptionHints(),
     void Function(int percent)? onProgress,
   }) {
     // Chunked: the plugin loads the whole file natively — a 16h
     // single-chapter book as one buffer is an OOM kill on any device.
     return transcribeChunked(
-      audioPath: audioPath,
+      audio: audio,
       onProgress: onProgress,
       transcribeChunk: (wavPath, onChunkPercent) async {
         final result = await _controller.transcribe(

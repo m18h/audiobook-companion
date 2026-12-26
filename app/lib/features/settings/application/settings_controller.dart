@@ -45,6 +45,7 @@ class SettingsController extends _$SettingsController {
 
   void connect({
     required String serverUrl,
+    required bool viaDiorama,
     required String username,
     String? userId,
     String? libraryId,
@@ -52,6 +53,7 @@ class SettingsController extends _$SettingsController {
   }) {
     _set(state.copyWith(
       serverUrl: serverUrl,
+      viaDiorama: viaDiorama,
       username: username,
       userId: userId,
       libraryId: libraryId,
@@ -63,9 +65,6 @@ class SettingsController extends _$SettingsController {
   void signOut() => _set(state.copyWith(connected: false, lastBookId: null));
 
   void completeOnboarding() => _set(state.copyWith(onboarded: true));
-
-  void setDioramaServerUrl(String? url) =>
-      _set(state.copyWith(dioramaServerUrl: url));
 
   void setLastBookId(String? id) => _set(state.copyWith(lastBookId: id));
 

@@ -185,6 +185,12 @@ CREATE TABLE images (
 );
 CREATE INDEX images_book ON images(book_id, rev);
 `,
+	// A chapter is a list of audio pieces instead of one whole file.
+	`
+ALTER TABLE chapters ADD COLUMN audio TEXT NOT NULL DEFAULT '[]';
+UPDATE chapters SET audio = json_array(json_object('ino', audio_ino, 'atMs', start_ms)) WHERE audio_ino IS NOT NULL;
+ALTER TABLE chapters DROP COLUMN audio_ino;
+`,
 }
 
 func migrate(ctx context.Context, db *sql.DB) error {

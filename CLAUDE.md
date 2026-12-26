@@ -3,7 +3,7 @@
 ## What this is
 
 **Diorama**: a Flutter companion app (iOS/Android, phone + tablet) for a self-hosted
-Audiobookshelf server, plus a **self-hosted Go server** that runs next to ABS. It
+Audiobookshelf server, plus a **self-hosted Go server** that sits in front of ABS. It
 streams/plays audiobooks, transcribes them with **whisper.cpp**, and uses **Gemini** to
 generate spoiler-gated Characters, Places, and illustrated Chapters — image generation takes
 the book's **cover art as a style reference**.
@@ -12,15 +12,25 @@ Repo layout: `app/` (Flutter), `server/` (Go — the processing pipeline),
 `third_party/` (whisper.cpp + Vulkan-Headers, shared by the Android build and the
 server's whisper-server), `docs/`, `prototypes/`, `sample-books/`.
 
-**Where processing runs:** when the user has configured a Diorama server
-(Settings → Diorama server) and it is reachable, books process THERE (whisper-server
-sidecar + the server's own Gemini key) and the app mirrors results. Otherwise — no
-server, or server unreachable at Process time — the on-device pipeline below runs as
-the fallback. Per book, `companion_books.processor` (`local`|`server`) says which.
+**One server URL, two modes** (`AppSettings.serverUrl` + `viaDiorama`, detected from
+`GET /healthz` at connect):
+
+- **Diorama server (the normal setup):** the app talks ONLY to it. Login, token
+  refresh, library, covers and audio are proxied to ABS; books process there
+  (whisper-server sidecar or Gemini, with the server's own key) and the app mirrors
+  results. When it is down there is no login, library or download, and **no
+  on-device fallback** (the audio comes through it too): Process reports it
+  unreachable.
+- **Straight to ABS (no Diorama server):** the on-device pipeline below runs.
+
+Per book, `companion_books.processor` (`local`|`server`) says where it ran.
 
 Two load-bearing ideas govern everything:
 
 1. **The spoiler invariant:** `unlocked(t) = !spoilerProtection || t ≤ furthest_position_ms`.
+   Chapter summaries, chapter art and entity descriptions are made from a whole chapter, so
+   their `t` is that chapter's END (`revealedChapterIdx`); name, role and portrait unlock at
+   first-heard.
    Companion content beyond the listener's furthest position is *sealed* — enforced in the
    repository layer, never in widgets.
 2. **The playhead is the scheduler:** processing is a per-chapter job DAG that stays ~2 chapters
@@ -39,21 +49,27 @@ Go (module `diorama/server`), stdlib `net/http`, pure-Go SQLite (`modernc.org/sq
 `CGO_ENABLED=0`), hand-rolled Gemini REST client. Contract: `server/API.md` — the app
 side is `app/lib/core/diorama/diorama_api.dart`; change both together.
 
-- **Auth:** the app sends its ABS access token; the server validates it against ABS
-  `/api/me` (sha256-keyed short cache) and checks item access with the user's token.
-  The server answers **401 only when ABS rejected the token** (the app's
-  `AbsAuthInterceptor` then refreshes against ABS / signs out) and 502 when ABS is
-  unreachable. Background work uses the server's own ABS API key.
+- **ABS proxy** (`internal/api/proxy.go`): `/login`, `/logout`, `/auth/*`, `/status`
+  and `/api/*` go to ABS verbatim with the caller's credentials, never the server's
+  API key. Own routes live under `/diorama/`; NEVER add one under `/api/`, that
+  namespace is ABS's.
+- **Auth:** ABS owns accounts and tokens. For `/diorama/*` the server validates the ABS
+  access token against ABS `/api/me` (sha256-keyed short cache) and checks item access
+  with the user's token. It answers **401 only when ABS rejected the token** and 502
+  when ABS is unreachable. The app's `AbsAuthInterceptor` (one instance, on `absDio`,
+  shared by both API clients so refreshes stay single-flight) signs out only when the
+  refresh itself is rejected (401/403), never on an outage. Background work uses the
+  server's own ABS API key.
 - **Pipeline:** a port of the on-device DAG (download → transcribe → extract → images),
   same priorities/retries/settle rules. Transcription posts 16 kHz WAV chunks to a
   whisper.cpp `whisper-server` sidecar (`DIORAMA_WHISPER_URL`; model loaded once, GPU via
   the image's cuda/vulkan tags) or Gemini (`DIORAMA_TRANSCRIBER=gemini`).
 - **Sync:** every companion row carries a global `rev`; each book has an `epoch` that
-  changes on wipe. `GET /api/books/{id}/companion?epoch&since` returns deltas (or a full
+  changes on wipe. `GET /diorama/books/{id}/companion?epoch&since` returns deltas (or a full
   set on epoch mismatch). Content is book-level and **not spoiler-gated on the wire** —
   the gate stays in the app's repository layer, same as for on-device data.
 - **App mirror:** `ServerSync` (`features/pipeline/application/server_sync.dart`) polls
-  `/api/status` (4s while server work is in flight, 2 min idle, stopped in background),
+  `/diorama/status` (4s while server work is in flight, 2 min idle, stopped in background),
   replaces mirrored jobs wholesale, pulls deltas into Drift, and fires the same
   ready/failed notifications. Server art rows have an empty `filePath`; `CompanionArt`
   streams them by id (`CachedNetworkImage` + ABS bearer). Local-loop queries exclude
@@ -75,14 +91,30 @@ companion_books, book_chapters, transcript_segments, entities(+versions),
 jobs), a sequential job scheduler (`features/pipeline/application/
 pipeline_service.dart`: download → transcribe → extract per chapter,
 retry w/ backoff, orphan-reset on boot, pause/resume), on-device whisper via
-`whisper_ggml` (`TranscriptionEngine` seam; chapter==file for multi-file
-books, MP3 fed directly), Gemini entity extraction
+`whisper_ggml` (`TranscriptionEngine` seam), Gemini entity extraction
 (`features/ai/extraction_service.dart`: rolling registry, conservative merge,
 quote→timestamp anchoring — model NEVER sees text beyond the chapter), real
 Gemini key management (secure storage, validate-on-save; extraction jobs park
 in `waitingKey` until a key exists). `ProcessingBoost` MethodChannel keeps
 the device awake/unthrottled while jobs run (foreground sessions; platform
-services later). Gemini model name lives in ONE const (`kGeminiModel`).
+services later). Gemini model names live in ONE file per side (`gemini_api.dart`,
+`server/internal/gemini/client.go`): the lite tier transcribes, extraction uses a
+stronger model (`kGeminiExtractModel` / `ExtractModel`) because it must recognise
+returning characters under misheard names. In a `responseSchema`, list every field
+under `required`: the model silently omits optional ones. An entity's `role` is shown
+ungated once it is met, so it is written once and never updated by later chapters.
+Names found so far (+ title, author) go to the transcriber as spelling hints
+(`TranscriptionHints` / `transcribe.Hints`; on-device whisper can't take them).
+
+**Chapters:** ABS's chapters are used whenever it has them, each with the audio
+pieces it covers (`{ino, atMs, startMs, endMs}`: M4B chapters share a file, a
+chapter can span files) and cut out by ffmpeg `-ss/-t`; only without ABS
+chapters is each file one chapter. Never fold chapters together: descriptions
+and summaries unlock per chapter, so a too-big chapter leaks spoilers. The rules
+live twice, keep them equal: `planChapters`
+(`features/pipeline/domain/chapter_plan.dart`) and `ChaptersFromItem`
+(`server/internal/pipeline/chapters.go`). A chapter up to 5 minutes may have no
+speech (credits): no transcript, no summary, no art.
 
 **GPU transcription:** iOS uses Metal via the vendored
 `ios/WhisperMetal` pod (whisper.cpp v1.9.2 xcframework, `wm_*` C shim,
@@ -193,7 +225,7 @@ go build ./... && go vet ./... && go test ./...
 
 Codegen is required after touching any `@riverpod`, `@freezed`, or Drift table file.
 Drift schema bumps need a migration test (`app/test/server_mirror_test.dart` has the
-v3→v4 one).
+v3→v5 one).
 
 The root `Makefile` mirrors these (`make setup/gen/check/run/run-signed-in/sim`, and
 `make server-build/server-test/server-vet/server-run/server-whisper`; `make check-all`
@@ -285,9 +317,10 @@ small-maintainer forks in an ecosystem graveyard.
   persisted or logged (cache keys are sha256 hashes).
 - The logger scrubs tokens, API keys, and URLs with credentials; use it everywhere — no raw
   `print`. (MASVS-STORAGE-3)
-- TLS enforced by default; certificate validation is never disabled; plain-HTTP ABS and
-  Diorama-server connections only via the explicit, frictioned LAN opt-in (the ABS token
-  travels to the Diorama server), surfaced in Settings. (MASVS-NETWORK-1)
+- TLS enforced by default; certificate validation is never disabled; plain-HTTP server
+  connections only via the explicit, frictioned LAN opt-in, surfaced in Settings. The
+  Diorama server relays ABS passwords and tokens: it never stores or logs request
+  bodies, headers or query strings. (MASVS-NETWORK-1)
 - Validate the server URL (scheme allowlist, no embedded credentials) and **schema-validate every
   Gemini JSON response before persisting**. (MASVS-CODE-4)
 - Transcripts and generated art never leave the user's own infrastructure (device or their
@@ -306,7 +339,8 @@ small-maintainer forks in an ecosystem graveyard.
   repository concern (server data is mirrored ungated into Drift and gated on read, exactly
   like on-device data); Gemini calls structurally never receive transcript text beyond the
   chapter being processed — on the server as on the device.
-- Timestamps are never model-generated: locate the model's verbatim quote in transcript segments.
+- Timestamps are never model-generated: locate the model's verbatim quote in transcript segments,
+  else the first time the name is spoken, else the chapter's END (too late is safe, too early spoils).
 - whisper runs only in its dedicated isolate; the model loads once and stays loaded.
 - Entity merges are conservative: auto-merge only on model-returned `registry_id`; otherwise new
   entity + `possible_alias_of`.

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:diorama/features/entities/data/mock_companion_repository.dart';
+import 'package:diorama/features/entities/domain/companion_repository.dart';
 import 'package:diorama/features/entities/domain/story_entity.dart';
 import 'package:diorama/features/library/data/mock_library.dart';
 
@@ -84,6 +85,53 @@ void main() {
       final atCh12 = repo.entityDetail(bookId, 'ch-ines',
           furthestMs: 12 * chMs + 1, spoilerProtection: true);
       expect(atCh12!.visibleVersion!.asOfChapter, 11);
+    });
+
+    test('a description waits for the end of the chapter it covers', () {
+      UnlockedEntity ines(int furthestMs, {bool protect = true}) =>
+          repo.entityDetail(bookId, 'ch-ines',
+              furthestMs: furthestMs, spoilerProtection: protect)!;
+      // Met in chapter 0, still inside it: known, but not described.
+      final meeting = ines(chMs ~/ 2);
+      expect(meeting.visibleVersion, isNull);
+      expect(meeting.descriptionSealed, isTrue);
+      expect(ines(chMs).visibleVersion!.asOfChapter, 0);
+      // Inside chapter 5 the earlier description stays.
+      expect(ines(6 * chMs - 5000).visibleVersion!.asOfChapter, 0);
+      expect(ines(6 * chMs).visibleVersion!.asOfChapter, 5);
+      // Without protection the newest shows from the start.
+      expect(ines(0, protect: false).visibleVersion!.asOfChapter, 11);
+    });
+
+    test('a summary waits for the end of its chapter', () {
+      List<UnlockedChapter> open(int furthestMs, {bool protect = true}) => repo
+          .chapters(bookId,
+              furthestMs: furthestMs,
+              currentMs: furthestMs,
+              spoilerProtection: protect)
+          .whereType<UnlockedChapter>()
+          .toList();
+      final inside = open(chMs + chMs ~/ 2);
+      expect(inside[0].chapter.summary, isNotEmpty);
+      expect(inside[0].summarySealed, isFalse);
+      // The gate itself withholds the text, not the widget.
+      expect(inside[1].chapter.summary, isEmpty);
+      expect(inside[1].summarySealed, isTrue);
+      expect(open(2 * chMs)[1].chapter.summary, isNotEmpty);
+      expect(open(0, protect: false).every((c) => !c.summarySealed), isTrue);
+    });
+
+    test('the last chapter counts as finished with under a minute left', () {
+      final chapters = MockLibrary.chapters;
+      final last = chapters.last;
+      expect(isChapterFinished(last, chapters, last.endMs - 59000), isTrue);
+      expect(isChapterFinished(last, chapters, last.endMs - 61000), isFalse);
+      final first = chapters.first;
+      expect(isChapterFinished(first, chapters, first.endMs - 59000), isFalse);
+      // A very short last chapter still has to be reached.
+      final short = last.copyWith(startMs: last.endMs - 10000);
+      expect(isChapterFinished(short, [first, short], short.startMs - 1),
+          isFalse);
     });
 
     test('appears-in chips hide future chapters but flag that more exist', () {

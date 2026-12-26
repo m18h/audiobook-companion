@@ -49,7 +49,7 @@ type Image struct {
 
 func (s *Store) Chapters(ctx context.Context, bookID string) ([]Chapter, error) {
 	rows, err := s.r.QueryContext(ctx,
-		`SELECT idx, title, start_ms, end_ms, summary, audio_ino FROM chapters WHERE book_id = ? ORDER BY idx`, bookID)
+		`SELECT idx, title, start_ms, end_ms, summary, audio FROM chapters WHERE book_id = ? ORDER BY idx`, bookID)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (s *Store) Chapters(ctx context.Context, bookID string) ([]Chapter, error) 
 	var out []Chapter
 	for rows.Next() {
 		var c Chapter
-		if err := rows.Scan(&c.Idx, &c.Title, &c.StartMs, &c.EndMs, &c.Summary, &c.AudioIno); err != nil {
+		if err := rows.Scan(&c.Idx, &c.Title, &c.StartMs, &c.EndMs, &c.Summary, &c.Audio); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -69,8 +69,8 @@ func (s *Store) Chapters(ctx context.Context, bookID string) ([]Chapter, error) 
 func (s *Store) Chapter(ctx context.Context, bookID string, idx int) (Chapter, error) {
 	var c Chapter
 	err := s.r.QueryRowContext(ctx,
-		`SELECT idx, title, start_ms, end_ms, summary, audio_ino FROM chapters WHERE book_id = ? AND idx = ?`, bookID, idx).
-		Scan(&c.Idx, &c.Title, &c.StartMs, &c.EndMs, &c.Summary, &c.AudioIno)
+		`SELECT idx, title, start_ms, end_ms, summary, audio FROM chapters WHERE book_id = ? AND idx = ?`, bookID, idx).
+		Scan(&c.Idx, &c.Title, &c.StartMs, &c.EndMs, &c.Summary, &c.Audio)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, ErrNotFound
 	}
@@ -325,10 +325,10 @@ func (s *Store) CompanionSince(ctx context.Context, bookID, epoch string, since 
 		after = *since
 	}
 
-	if c.Chapters, err = queryRows(ctx, tx, `SELECT idx, title, start_ms, end_ms, summary, audio_ino FROM chapters
+	if c.Chapters, err = queryRows(ctx, tx, `SELECT idx, title, start_ms, end_ms, summary, audio FROM chapters
 WHERE book_id = ? AND rev > ? ORDER BY idx`, []any{bookID, after}, func(sc scanner) (Chapter, error) {
 		var ch Chapter
-		err := sc.Scan(&ch.Idx, &ch.Title, &ch.StartMs, &ch.EndMs, &ch.Summary, &ch.AudioIno)
+		err := sc.Scan(&ch.Idx, &ch.Title, &ch.StartMs, &ch.EndMs, &ch.Summary, &ch.Audio)
 		return ch, err
 	}); err != nil {
 		return c, err

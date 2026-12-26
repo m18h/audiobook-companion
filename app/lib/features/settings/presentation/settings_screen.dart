@@ -4,10 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design_system/neo_tokens.dart';
 import '../../../core/design_system/widgets/neo_widgets.dart';
 import '../../../app/toast.dart';
-import '../../../core/abs/abs_api.dart' show normalizeServerUrl;
 import '../../../core/abs/token_controller.dart';
-import '../../../core/db/db_provider.dart';
-import '../../../core/diorama/diorama_api.dart';
 import '../../ai/gemini_api.dart';
 import '../../connect/application/connect_service.dart';
 import '../../library/application/library_providers.dart';
@@ -25,6 +22,8 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsControllerProvider);
     final controller = ref.read(settingsControllerProvider.notifier);
     final bookCount = ref.watch(allBooksProvider).value?.length ?? 0;
+    final serverDown = settings.viaDiorama &&
+        ref.watch(serverSyncProvider.select((s) => s.reachable)) == false;
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final pad = wide ? 32.0 : 16.0;
     // Switching cloud/local mid-run is only allowed while the queue is
@@ -45,8 +44,9 @@ class SettingsScreen extends ConsumerWidget {
                 Container(
                   width: 10,
                   height: 10,
-                  decoration:
-                      BoxDecoration(color: neo.good, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                      color: serverDown ? neo.danger : neo.good,
+                      shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -60,6 +60,17 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(
                 'Signed in as ${settings.username ?? '—'} · $bookCount books',
+                style: neo.body(12, color: neo.muted)),
+            const SizedBox(height: 4),
+            Text(
+                serverDown
+                    ? 'Diorama server unreachable. Processed books stay '
+                        'readable.'
+                    : settings.viaDiorama
+                        ? 'Diorama server. Books are processed there.'
+                        : 'Audiobookshelf directly. Books are processed on '
+                            'this device; to use a Diorama server, sign out '
+                            'and connect to its address.',
                 style: neo.body(12, color: neo.muted)),
             if (settings.allowInsecureHttp) ...[
               const SizedBox(height: 6),
@@ -75,46 +86,6 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
-      // Diorama server
-      _Section(
-        title: 'DIORAMA SERVER',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _KvRow(
-              label: settings.dioramaServerUrl ?? 'Not connected',
-              value: settings.dioramaServerUrl == null
-                  ? 'Books process on this device.'
-                  : switch (ref.watch(
-                      serverSyncProvider.select((s) => s.reachable))) {
-                      true => 'Books process on your server.',
-                      false =>
-                        'Unreachable — new books fall back to this device.',
-                      null => 'Connecting…',
-                    },
-              action: settings.dioramaServerUrl == null ? 'Add' : 'Remove',
-              onAction: () async {
-                if (settings.dioramaServerUrl == null) {
-                  await showDioramaServerDialog(context, ref);
-                } else {
-                  controller.setDioramaServerUrl(null);
-                  // In-flight server books could never settle now — drop
-                  // them so they can be processed on this device.
-                  await ref.read(appDatabaseProvider).forgetActiveServerBooks();
-                  ref
-                      .read(toastControllerProvider.notifier)
-                      .show('Diorama server removed');
-                }
-              },
-            ),
-            if (settings.dioramaServerUrl?.startsWith('http://') ?? false) ...[
-              const SizedBox(height: 6),
-              Text('⚠ Unencrypted http connection',
-                  style: neo.mono(9, color: neo.danger)),
-            ],
-          ],
-        ),
-      ),
       // Companion
       _Section(
         title: 'COMPANION',
@@ -127,65 +98,69 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.spoilerProtection,
               onChanged: controller.setSpoilerProtection,
             ),
-            const SizedBox(height: 14),
-            _ToggleRow(
-              title: 'Only process while charging',
-              subtitle: 'Transcription and drawing pause on battery.',
-              value: settings.processOnlyWhileCharging,
-              onChanged: controller.setProcessOnlyWhileCharging,
-            ),
-            const SizedBox(height: 14),
-            _ToggleRow(
-              title: 'Download on Wi-Fi only',
-              subtitle: 'Audio and models wait for Wi-Fi.',
-              value: settings.downloadOnWifiOnly,
-              onChanged: controller.setDownloadOnWifiOnly,
-            ),
-            const SizedBox(height: 14),
-            _ToggleRow(
-              title: 'Cloud transcription',
-              subtitle: pipelineBusy
-                  ? 'Pause the queue to change this.'
-                  : 'Non-GPU devices transcribe via your Gemini key '
-                      '(uploads audio).',
-              value: settings.cloudTranscription,
-              locked: pipelineBusy,
-              onLockedTap: () => ref
-                  .read(toastControllerProvider.notifier)
-                  .show('Pause processing on the Queue screen first'),
-              onChanged: (v) {
-                controller.setCloudTranscription(v);
-                ref.read(toastControllerProvider.notifier).show(v
-                    ? 'Next chapters transcribe in the cloud'
-                    : 'Next chapters transcribe on this device');
-              },
-            ),
-            const SizedBox(height: 16),
-            _KvRow(
-              label: 'Gemini API key',
-              value: settings.geminiKeySet ? '••••••  Set' : 'Not set',
-              action: settings.geminiKeySet ? 'Remove' : 'Add',
-              onAction: () async {
-                if (settings.geminiKeySet) {
-                  await ref.read(secureStoreProvider).deleteGeminiKey();
-                  controller.setGeminiKeySet(false);
-                  ref
-                      .read(toastControllerProvider.notifier)
-                      .show('Gemini key removed');
-                } else {
-                  await showGeminiKeyDialog(context, ref);
-                }
-              },
-            ),
-            const SizedBox(height: 10),
-            _KvRow(
-              label: 'Speech model',
-              value: settings.speechModel == null
-                  ? 'Not chosen'
-                  : '${settings.speechModel!.label} · ${settings.speechModel!.size}',
-              action: 'Change',
-              onAction: () => _showModelSheet(context, ref),
-            ),
+            // On-device processing only; a Diorama server has its own
+            // model, key and power.
+            if (!settings.viaDiorama) ...[
+              const SizedBox(height: 14),
+              _ToggleRow(
+                title: 'Only process while charging',
+                subtitle: 'Transcription and drawing pause on battery.',
+                value: settings.processOnlyWhileCharging,
+                onChanged: controller.setProcessOnlyWhileCharging,
+              ),
+              const SizedBox(height: 14),
+              _ToggleRow(
+                title: 'Download on Wi-Fi only',
+                subtitle: 'Audio and models wait for Wi-Fi.',
+                value: settings.downloadOnWifiOnly,
+                onChanged: controller.setDownloadOnWifiOnly,
+              ),
+              const SizedBox(height: 14),
+              _ToggleRow(
+                title: 'Cloud transcription',
+                subtitle: pipelineBusy
+                    ? 'Pause the queue to change this.'
+                    : 'Non-GPU devices transcribe via your Gemini key '
+                        '(uploads audio).',
+                value: settings.cloudTranscription,
+                locked: pipelineBusy,
+                onLockedTap: () => ref
+                    .read(toastControllerProvider.notifier)
+                    .show('Pause processing on the Queue screen first'),
+                onChanged: (v) {
+                  controller.setCloudTranscription(v);
+                  ref.read(toastControllerProvider.notifier).show(v
+                      ? 'Next chapters transcribe in the cloud'
+                      : 'Next chapters transcribe on this device');
+                },
+              ),
+              const SizedBox(height: 16),
+              _KvRow(
+                label: 'Gemini API key',
+                value: settings.geminiKeySet ? '••••••  Set' : 'Not set',
+                action: settings.geminiKeySet ? 'Remove' : 'Add',
+                onAction: () async {
+                  if (settings.geminiKeySet) {
+                    await ref.read(secureStoreProvider).deleteGeminiKey();
+                    controller.setGeminiKeySet(false);
+                    ref
+                        .read(toastControllerProvider.notifier)
+                        .show('Gemini key removed');
+                  } else {
+                    await showGeminiKeyDialog(context, ref);
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              _KvRow(
+                label: 'Speech model',
+                value: settings.speechModel == null
+                    ? 'Not chosen'
+                    : '${settings.speechModel!.label} · ${settings.speechModel!.size}',
+                action: 'Change',
+                onAction: () => _showModelSheet(context, ref),
+              ),
+            ],
           ],
         ),
       ),
@@ -437,119 +412,6 @@ Future<void> _showModelSheet(BuildContext context, WidgetRef ref) async {
   if (chosen != null) {
     ref.read(settingsControllerProvider.notifier).setSpeechModel(chosen);
   }
-}
-
-/// Enter + probe a Diorama server address. Plain http needs a second,
-/// explicit confirmation (the ABS token travels to this server).
-Future<void> showDioramaServerDialog(BuildContext context, WidgetRef ref) async {
-  final neo = context.neo;
-  final controller = TextEditingController();
-  var checking = false;
-  var httpConfirmed = false;
-  String? error;
-  final saved = await showDialog<String>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setState) {
-        Future<void> submit() async {
-          final String url;
-          try {
-            url = normalizeServerUrl(controller.text);
-          } catch (_) {
-            setState(() => error = 'Enter an http:// or https:// address.');
-            return;
-          }
-          if (url.startsWith('http://') && !httpConfirmed) {
-            setState(() {
-              httpConfirmed = true;
-              error = 'This address is unencrypted: your Audiobookshelf '
-                  'sign-in travels in plain text on your network. Tap '
-                  'again to connect anyway.';
-            });
-            return;
-          }
-          setState(() {
-            checking = true;
-            error = null;
-          });
-          try {
-            await DioramaApi.probe(url);
-            if (dialogContext.mounted) Navigator.pop(dialogContext, url);
-          } catch (_) {
-            if (!dialogContext.mounted) return;
-            setState(() {
-              checking = false;
-              error = 'No Diorama server answered at that address. '
-                  'Plain-http servers need an explicit http:// prefix.';
-            });
-          }
-        }
-
-        return AlertDialog(
-          backgroundColor: neo.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: neo.ink, width: 1.5),
-          ),
-          title: Text('Diorama server',
-              style: neo.display(18, weight: FontWeight.w600)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                autocorrect: false,
-                keyboardType: TextInputType.url,
-                onChanged: (_) => httpConfirmed = false,
-                style: neo.body(14),
-                decoration: InputDecoration(
-                  hintText: 'diorama.home.lan:8484',
-                  hintStyle: neo.body(14, color: neo.muted),
-                  isDense: true,
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: neo.ink, width: 1.5),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: neo.accent, width: 2),
-                  ),
-                ),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: 8),
-                Text(error!, style: neo.body(12, color: neo.danger)),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                'Runs next to Audiobookshelf and does the transcription and '
-                'Gemini work. Signs in with your Audiobookshelf account.',
-                style: neo.body(11, color: neo.muted),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text('Cancel', style: neo.body(14)),
-            ),
-            TextButton(
-              onPressed: checking ? null : submit,
-              child: Text(checking ? 'Checking…' : 'Connect',
-                  style: neo.body(14, weight: FontWeight.w600)),
-            ),
-          ],
-        );
-      },
-    ),
-  );
-  controller.dispose();
-  if (saved == null) return;
-  // Route gone — now flip settings (starts the server sync).
-  ref.read(settingsControllerProvider.notifier).setDioramaServerUrl(saved);
-  ref.read(toastControllerProvider.notifier).show('Diorama server connected');
 }
 
 /// Paste + validate + store a Gemini API key. Returns true when saved.

@@ -24,8 +24,13 @@ import (
 // documenting style references, max 3; ~4x the price) if cover-as-style-
 // reference quality disappoints.
 const (
-	Model      = "gemini-3.5-flash-lite"
-	ImageModel = "gemini-nano-banana-2.1"
+	Model = "gemini-3.5-flash-lite"
+	// ExtractModel finds characters and places: one call per chapter, where
+	// recognising a returning character under another spelling needs more
+	// than the lite tier.
+	ExtractModel    = "gemini-helium"
+	ExtractThinking = "low"
+	ImageModel      = "gemini-nano-banana-2.1"
 	// ImageSize 1K (1024²) ≈ $0.034/image — the quality/cost knob.
 	ImageSize = "1K"
 )
@@ -56,14 +61,23 @@ func AsError(err error) (*Error, bool) {
 }
 
 type Client struct {
-	key  string
-	base string
-	http *http.Client
+	key      string
+	base     string
+	http     *http.Client
+	model    string // text model
+	thinking string // thinking level; "" = the model's default
 }
 
 // New builds a client; an empty key makes every call fail with Auth.
 func New(key string) *Client {
-	return &Client{key: key, base: defaultBase, http: &http.Client{Timeout: 6 * time.Minute}}
+	return &Client{key: key, base: defaultBase, http: &http.Client{Timeout: 6 * time.Minute}, model: Model}
+}
+
+// WithModel returns a client whose JSON calls use another text model.
+func (c *Client) WithModel(model, thinking string) *Client {
+	c2 := *c
+	c2.model, c2.thinking = model, thinking
+	return &c2
 }
 
 // WithBase points the client elsewhere (tests).
@@ -102,7 +116,10 @@ func (c *Client) generateJSON(ctx context.Context, prompt string, schema map[str
 		gen["responseMimeType"] = "application/json"
 		gen["responseSchema"] = schema
 	}
-	body, err := c.post(ctx, Model, map[string]any{
+	if c.thinking != "" {
+		gen["thinkingConfig"] = map[string]any{"thinkingLevel": c.thinking}
+	}
+	body, err := c.post(ctx, c.model, map[string]any{
 		"contents":         []any{map[string]any{"parts": parts}},
 		"generationConfig": gen,
 	})
@@ -201,6 +218,9 @@ func ClassifyHTTPError(code int, body []byte) *Error {
 	if json.Unmarshal(body, &env) == nil && env.Error.Message != "" {
 		detail = env.Error.Message
 	}
+	// Checked on the whole message: Google's quota text only gets to the
+	// limit after several hundred characters.
+	noAllocation := strings.Contains(detail, "limit: 0")
 	if len(detail) > 300 {
 		detail = detail[:300]
 	}
@@ -211,7 +231,7 @@ func ClassifyHTTPError(code int, body []byte) *Error {
 		// 503 = overloaded: transient like a rate limit. `limit: 0` means
 		// the key has no allocation for this model at all (image models
 		// have NO free tier) — retrying never succeeds.
-		if strings.Contains(detail, "limit: 0") {
+		if noAllocation {
 			return &Error{Msg: "image generation needs a Gemini key with billing enabled — image models have no free tier", Billing: true}
 		}
 		return &Error{Msg: "rate limited: " + detail, Rate: true}

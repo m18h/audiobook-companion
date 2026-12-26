@@ -8,13 +8,17 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"diorama/server/internal/store"
 )
+
+var timeZero time.Time
 
 type passAuth struct{}
 
@@ -38,7 +42,8 @@ func setup(t *testing.T) (http.Handler, *store.Store, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	s := &Server{Store: st, Pipeline: &fakePipe{}, Auth: passAuth{}, DataDir: dir, Transcriber: "whisper",
+	s := &Server{Store: st, Pipeline: &fakePipe{}, Auth: passAuth{}, ABSURL: &url.URL{Scheme: "http", Host: "abs.invalid"},
+		DataDir: dir, Transcriber: "whisper",
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	return s.Handler(), st, dir
 }
@@ -69,13 +74,13 @@ func body(t *testing.T, rec *httptest.ResponseRecorder) string {
 
 func TestStatusShapeUsesNullsAndEmptyArrays(t *testing.T) {
 	h, st, _ := setup(t)
-	rec := get(h, "GET", "/api/status", false)
+	rec := get(h, "GET", "/diorama/status", false)
 	if b := body(t, rec); !strings.Contains(b, `"activity":null`) || !strings.Contains(b, `"books":[]`) {
 		t.Fatalf("empty status: %s", b)
 	}
 	ctx := context.Background()
 	st.EnsureBook(ctx, "li_1", "ink")
-	b := body(t, get(h, "GET", "/api/status", false))
+	b := body(t, get(h, "GET", "/diorama/status", false))
 	if !strings.Contains(b, `"error":null`) || !strings.Contains(b, `"jobs":[]`) || !strings.Contains(b, `"status":"queued"`) {
 		t.Fatalf("book status: %s", b)
 	}
@@ -90,7 +95,7 @@ func TestCompanionGzipAndShape(t *testing.T) {
 	st.InsertSegments(ctx, "li_1", []store.Segment{{ChapterIdx: 0, StartMs: 0, EndMs: 500, Text: long}})
 	st.ApplyExtraction(ctx, "li_1", 0, "", []store.Entity{{ID: "e1", Kind: "character", Name: "Wren", FirstChapterIdx: 0}}, nil)
 
-	rec := get(h, "GET", "/api/books/li_1/companion", true)
+	rec := get(h, "GET", "/diorama/books/li_1/companion", true)
 	if rec.Code != 200 || rec.Header().Get("Content-Encoding") != "gzip" {
 		t.Fatalf("code=%d enc=%q", rec.Code, rec.Header().Get("Content-Encoding"))
 	}
@@ -106,13 +111,13 @@ func TestCompanionGzipAndShape(t *testing.T) {
 	rev := int64(c["rev"].(float64))
 
 	// Delta with the same epoch/rev is empty; ungzipped when not asked.
-	rec = get(h, "GET", "/api/books/li_1/companion?epoch="+c["epoch"].(string)+"&since="+jsonInt(rev), false)
+	rec = get(h, "GET", "/diorama/books/li_1/companion?epoch="+c["epoch"].(string)+"&since="+jsonInt(rev), false)
 	raw = body(t, rec)
 	if rec.Header().Get("Content-Encoding") != "" || !strings.Contains(raw, `"full":false`) || !strings.Contains(raw, `"segments":[]`) {
 		t.Fatalf("delta: %s", raw)
 	}
 
-	if rec := get(h, "GET", "/api/books/li_404/companion", false); rec.Code != 404 || !strings.Contains(body(t, rec), `"error"`) {
+	if rec := get(h, "GET", "/diorama/books/li_404/companion", false); rec.Code != 404 || !strings.Contains(body(t, rec), `"error"`) {
 		t.Fatalf("unknown book: %d", rec.Code)
 	}
 }
@@ -128,27 +133,27 @@ func TestImageBytesNotGzipped(t *testing.T) {
 	st.UpsertImage(ctx, store.Image{ID: "img1", BookID: "li_1", Kind: "chapterArt", TargetID: "ch0",
 		FilePath: "books/li_1/images/chapter_ch0.jpg", MimeType: "image/jpeg", CacheKey: "abc"})
 
-	rec := get(h, "GET", "/api/books/li_1/images/img1", true)
+	rec := get(h, "GET", "/diorama/books/li_1/images/img1", true)
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/jpeg" || rec.Header().Get("Content-Encoding") != "" || rec.Body.Len() != 5000 {
 		t.Fatalf("code=%d type=%q enc=%q len=%d", rec.Code, rec.Header().Get("Content-Type"), rec.Header().Get("Content-Encoding"), rec.Body.Len())
 	}
-	if rec := get(h, "GET", "/api/books/li_1/images/nope", false); rec.Code != 404 {
+	if rec := get(h, "GET", "/diorama/books/li_1/images/nope", false); rec.Code != 404 {
 		t.Fatalf("unknown image: %d", rec.Code)
 	}
-	if rec := get(h, "GET", "/api/books/li_2/images/img1", false); rec.Code != 404 {
+	if rec := get(h, "GET", "/diorama/books/li_2/images/img1", false); rec.Code != 404 {
 		t.Fatal("image served under another book")
 	}
 }
 
 func TestReprocessValidation(t *testing.T) {
 	h, _, _ := setup(t)
-	req := httptest.NewRequest("POST", "/api/books/li_1/reprocess", strings.NewReader(`{"scope":"some"}`))
+	req := httptest.NewRequest("POST", "/diorama/books/li_1/reprocess", strings.NewReader(`{"scope":"some"}`))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != 400 {
 		t.Fatalf("bad scope: %d", rec.Code)
 	}
-	req = httptest.NewRequest("POST", "/api/books/li_1/process", strings.NewReader(`{"artStyle":"crayon"}`))
+	req = httptest.NewRequest("POST", "/diorama/books/li_1/process", strings.NewReader(`{"artStyle":"crayon"}`))
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != 400 {

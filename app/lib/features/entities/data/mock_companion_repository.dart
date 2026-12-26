@@ -31,18 +31,13 @@ class MockCompanionRepository implements CompanionRepository {
   bool _unlocked(int t, int furthestMs, bool spoilers) =>
       !spoilers || t <= furthestMs;
 
-  UnlockedEntity _unlock(StoryEntity e, int furthestMs, bool spoilers) {
-    final furthestCh = chapterAt(e.bookId, furthestMs)?.idx ?? 0;
-    final visibleCh = spoilers ? furthestCh : 1 << 30;
-    final unlockedIdxs =
-        e.chapterIdxs.where((i) => i <= visibleCh).toList(growable: false);
-    return UnlockedEntity(
-      entity: e,
-      visibleVersion: e.versionAsOf(visibleCh),
-      unlockedChapterIdxs: unlockedIdxs,
-      sealedAppearancesRemain: unlockedIdxs.length < e.chapterIdxs.length,
-    );
-  }
+  UnlockedEntity _unlock(StoryEntity e, int furthestMs, bool spoilers) =>
+      unlockEntity(
+        e,
+        chapters: _chaptersOf(e.bookId),
+        furthestMs: furthestMs,
+        spoilerProtection: spoilers,
+      );
 
   @override
   List<GatedEntity> entities(

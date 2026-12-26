@@ -1,5 +1,7 @@
 import 'package:diorama/core/db/app_database.dart';
+import 'package:diorama/features/ai/gemini_api.dart';
 import 'package:diorama/features/pipeline/application/pipeline_service.dart';
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,6 +61,49 @@ void main() {
     expect((await jobOf('0/$kJobDownload')).state, 'done');
     expect((await jobOf('1/$kJobDownload')).state, 'pending');
     expect((await jobOf('1/$kJobTranscribe')).state, 'pending');
+  });
+
+  test('retrying a book re-arms its failed jobs and keeps finished ones',
+      () async {
+    await seed({'0/$kJobExtract': 'done', '0/$kJobImages': 'failed'});
+    await db.insertJobs([
+      JobsCompanion.insert(
+        id: 'other',
+        bookId: 'c',
+        chapterIdx: 0,
+        type: kJobImages,
+        state: 'failed',
+        updatedAt: 1,
+      ),
+    ]);
+    for (final id in ['b', 'c']) {
+      await db.upsertCompanionStatus(id, 'failed');
+    }
+
+    await db.resetFailedJobs(bookId: 'b');
+
+    expect((await jobOf('0/$kJobExtract')).state, 'done');
+    expect((await jobOf('0/$kJobImages')).state, 'pending');
+    expect((await db.companionBookById('b'))!.status, 'queued');
+    expect((await db.watchJobs('c').first).single.state, 'failed');
+    expect((await db.companionBookById('c'))!.status, 'failed');
+  });
+
+  test('a key without image allowance is terminal, a busy model is not', () {
+    GeminiException map(int code, String message) {
+      final req = RequestOptions();
+      return GeminiApi.mapDioError(DioException(
+        requestOptions: req,
+        response: Response(requestOptions: req, statusCode: code, data: {
+          'error': {'message': message},
+        }),
+      ));
+    }
+
+    // Google names the limit only after 300+ characters.
+    final e = map(429, '${'Quota text. ' * 30}limit: 0, model: x');
+    expect((e.isBilling, e.isTerminal, e.isRate), (true, true, false));
+    expect(map(429, 'Resource exhausted, limit: 10').isRate, isTrue);
   });
 
   test(

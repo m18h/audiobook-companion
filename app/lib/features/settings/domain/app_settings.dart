@@ -69,10 +69,10 @@ abstract class AppSettings with _$AppSettings {
     @Default(false) bool allowInsecureHttp,
     @Default(false) bool connected,
     @Default(false) bool onboarded,
-    // Self-hosted Diorama server (normalized base URL). When set and
-    // reachable, books process there; this device's pipeline is the
-    // fallback. Auth reuses the ABS token — nothing extra stored.
-    String? dioramaServerUrl,
+    // Whether [serverUrl] is a Diorama server (detected at connect). It
+    // proxies Audiobookshelf and processes books; false = straight to ABS,
+    // books process on this device.
+    @Default(false) bool viaDiorama,
     // Companion
     @Default(true) bool spoilerProtection,
     @Default(true) bool processOnlyWhileCharging,

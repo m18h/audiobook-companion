@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -66,6 +67,10 @@ func run() error {
 	}
 	defer st.Close()
 
+	absURL, err := url.Parse(cfg.ABSURL)
+	if err != nil {
+		return fmt.Errorf("DIORAMA_ABS_URL: %w", err)
+	}
 	absClient := abs.New(cfg.ABSURL, cfg.ABSAPIKey)
 	gem := gemini.New(cfg.GeminiAPIKey)
 	ff := media.FFmpeg{Path: ffmpegPath}
@@ -82,7 +87,7 @@ func run() error {
 		Store:       st,
 		ABS:         absClient,
 		Transcriber: tr,
-		Extractor:   extract.New(st, gem),
+		Extractor:   extract.New(st, gem.WithModel(gemini.ExtractModel, gemini.ExtractThinking)),
 		Imager:      images.New(st, absClient, gem, cfg.DataDir, cfg.ImageDryRun, log),
 		DataDir:     cfg.DataDir,
 	}
@@ -97,7 +102,7 @@ func run() error {
 	srv := &http.Server{
 		Addr: cfg.Listen,
 		Handler: (&api.Server{
-			Store: st, Pipeline: pipe, Auth: auth.New(absClient, log), DataDir: cfg.DataDir,
+			Store: st, Pipeline: pipe, Auth: auth.New(absClient, log), ABSURL: absURL, DataDir: cfg.DataDir,
 			Transcriber: cfg.Transcriber, GeminiConfigured: cfg.GeminiConfigured(), Log: log,
 		}).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
@@ -116,7 +121,7 @@ func run() error {
 	go func() {
 		log.Info("listening", "addr", cfg.Listen, "transcriber", cfg.Transcriber,
 			"gemini", cfg.GeminiConfigured(), "images", cfg.Images, "imageDryRun", cfg.ImageDryRun,
-			"textModel", gemini.Model, "imageModel", gemini.ImageModel)
+			"textModel", gemini.Model, "extractModel", gemini.ExtractModel, "imageModel", gemini.ImageModel)
 		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 			errc <- err
 		}

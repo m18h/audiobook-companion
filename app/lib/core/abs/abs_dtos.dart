@@ -198,7 +198,7 @@ class AbsItemDetail {
   /// From media.metadata.series[0].sequence (String on the wire).
   final int? seriesSequence;
 
-  /// Sorted by track index; for multi-file books each file backs one chapter.
+  /// Sorted by track index.
   final List<AbsAudioFile> audioFiles;
 
   factory AbsItemDetail.fromJson(Map<String, dynamic> json) {

@@ -184,12 +184,12 @@ func (s *Store) LibraryBooksInSeries(ctx context.Context, seriesName string) ([]
 
 // Chapter is a book chapter (chapter == ABS audio file).
 type Chapter struct {
-	Idx      int
-	Title    string
-	StartMs  int64
-	EndMs    int64
-	Summary  string
-	AudioIno *string
+	Idx     int
+	Title   string
+	StartMs int64
+	EndMs   int64
+	Summary string
+	Audio   AudioPieces
 }
 
 // EnsureBook creates the book row (fresh epoch, status queued) if missing.
@@ -228,8 +228,8 @@ func (s *Store) EnqueueChapters(ctx context.Context, bookID string, chapters []C
 				}
 			}
 			if _, err := tx.ExecContext(ctx, `
-INSERT INTO chapters (book_id, idx, title, start_ms, end_ms, summary, audio_ino, rev)
-VALUES (?, ?, ?, ?, ?, '', ?, ?)`, bookID, c.Idx, c.Title, c.StartMs, c.EndMs, c.AudioIno, rev); err != nil {
+INSERT INTO chapters (book_id, idx, title, start_ms, end_ms, summary, audio, rev)
+VALUES (?, ?, ?, ?, ?, '', ?, ?)`, bookID, c.Idx, c.Title, c.StartMs, c.EndMs, c.Audio, rev); err != nil {
 				return err
 			}
 		}

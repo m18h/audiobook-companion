@@ -14,8 +14,9 @@ Dio plainDio() => Dio(BaseOptions(
       // Never log request/response bodies here — they can carry credentials.
     ));
 
-/// Authenticated dio for the connected server: Bearer token on every request
-/// + single-flight refresh-on-401 with one retry.
+/// Authenticated dio for the connected server (a Diorama server fronting
+/// ABS, or ABS itself): Bearer token on every request + single-flight
+/// refresh-on-401 with one retry.
 @Riverpod(keepAlive: true)
 Dio absDio(Ref ref) {
   final baseUrl =
@@ -32,9 +33,8 @@ Dio absDio(Ref ref) {
 @Riverpod(keepAlive: true)
 AbsApi absApi(Ref ref) => AbsApi(ref.watch(absDioProvider));
 
-/// Attaches the ABS access token and refreshes it (against ABS) on 401.
-/// Also used by the Diorama server client: that server authenticates the
-/// same ABS token and answers 401 only when ABS rejected it.
+/// Attaches the ABS access token and refreshes it on 401. A Diorama server
+/// answers 401 only when ABS rejected the token.
 class AbsAuthInterceptor extends Interceptor {
   AbsAuthInterceptor(this._ref);
 
@@ -61,9 +61,17 @@ class AbsAuthInterceptor extends Interceptor {
       handler.next(err);
       return;
     }
-    final newAccess = await (_refreshing ??= _refresh().whenComplete(() {
-      _refreshing = null;
-    }));
+    final String? newAccess;
+    try {
+      newAccess = await (_refreshing ??= _refresh().whenComplete(() {
+        _refreshing = null;
+      }));
+    } on DioException catch (e) {
+      // Server down mid-refresh says nothing about the session: surface the
+      // outage and stay signed in.
+      handler.next(e);
+      return;
+    }
     if (newAccess == null) {
       // Refresh failed: session is over. Clear credentials; the router's
       // redirect sends the user back to Connect.
@@ -83,6 +91,8 @@ class AbsAuthInterceptor extends Interceptor {
     }
   }
 
+  /// New access token, or null when the session is over. Throws
+  /// [DioException] when the server couldn't answer.
   Future<String?> _refresh() async {
     final tokens = _ref.read(tokenControllerProvider);
     final refresh = tokens?.refresh;
@@ -102,6 +112,10 @@ class AbsAuthInterceptor extends Interceptor {
             refresh: user?['refreshToken'] as String?,
           );
       return access;
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 401 || code == 403) return null;
+      rethrow;
     } catch (_) {
       return null;
     }

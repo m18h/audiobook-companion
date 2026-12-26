@@ -12,12 +12,12 @@ import '../domain/transcription_engine.dart';
 /// ~77 MB of floats and keeps whisper's own buffers small too.
 const kLocalChunkSeconds = 1200;
 
-/// Splits [audioPath] into 16 kHz mono PCM16 WAV chunks and feeds them to
+/// Splits [audio] into 16 kHz mono PCM16 WAV chunks and feeds them to
 /// [transcribeChunk] one at a time (each chunk is deleted as soon as it's
 /// done, capping disk usage). Chunk-relative timestamps are shifted onto
-/// the chapter timeline; [onProgress] gets the overall 0–100.
+/// the clip timeline; [onProgress] gets the overall 0–100.
 Future<List<EngineSegment>> transcribeChunked({
-  required String audioPath,
+  required AudioClip audio,
   required Future<List<EngineSegment>> Function(
           String wavPath, void Function(int percent) onChunkPercent)
       transcribeChunk,
@@ -29,7 +29,7 @@ Future<List<EngineSegment>> transcribeChunked({
   await dir.create(recursive: true);
   try {
     final session = await FFmpegKit.execute(
-        '-y -i "$audioPath" -ar 16000 -ac 1 -c:a pcm_s16le '
+        '-y ${audio.ffmpegInput} -vn -ar 16000 -ac 1 -c:a pcm_s16le '
         '-f segment -segment_time $kLocalChunkSeconds '
         '"${dir.path}/chunk_%04d.wav"');
     if (!ReturnCode.isSuccess(await session.getReturnCode())) {
@@ -41,6 +41,7 @@ Future<List<EngineSegment>> transcribeChunked({
         .toList()
       ..sort((a, b) => a.path.compareTo(b.path));
     if (chunks.isEmpty) throw Exception('ffmpeg produced no chunks');
+    await dropEmptyTail(chunks, minBytes: 8000);
 
     final out = <EngineSegment>[];
     for (var i = 0; i < chunks.length; i++) {
@@ -72,6 +73,15 @@ Future<List<EngineSegment>> transcribeChunked({
     } catch (_) {
       // Temp cleanup is best-effort.
     }
+  }
+}
+
+/// Audio ending on a chunk boundary leaves a last chunk of a few empty
+/// frames, which transcribers reject as malformed. [minBytes] is about a
+/// quarter second in the chunks' encoding.
+Future<void> dropEmptyTail(List<File> chunks, {required int minBytes}) async {
+  if (chunks.length > 1 && await chunks.last.length() < minBytes) {
+    chunks.removeLast();
   }
 }
 

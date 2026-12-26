@@ -8,20 +8,20 @@ part of 'diorama_api.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Null when no Diorama server is configured — everything then runs on
-/// this device.
+/// Null when connected straight to ABS — books then process on this device.
+/// Shares [absDio] so both APIs refresh tokens through one single flight.
 
 @ProviderFor(dioramaApi)
 final dioramaApiProvider = DioramaApiProvider._();
 
-/// Null when no Diorama server is configured — everything then runs on
-/// this device.
+/// Null when connected straight to ABS — books then process on this device.
+/// Shares [absDio] so both APIs refresh tokens through one single flight.
 
 final class DioramaApiProvider
     extends $FunctionalProvider<DioramaApi?, DioramaApi?, DioramaApi?>
     with $Provider<DioramaApi?> {
-  /// Null when no Diorama server is configured — everything then runs on
-  /// this device.
+  /// Null when connected straight to ABS — books then process on this device.
+  /// Shares [absDio] so both APIs refresh tokens through one single flight.
   DioramaApiProvider._()
     : super(
         from: null,
@@ -55,4 +55,4 @@ final class DioramaApiProvider
   }
 }
 
-String _$dioramaApiHash() => r'0a0f4e3c85a068eb755146ff1b075e5ce698d894';
+String _$dioramaApiHash() => r'ce5b7d27648a1812baee149a1005716ef2fa56a9';

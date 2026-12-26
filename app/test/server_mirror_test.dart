@@ -1,4 +1,5 @@
 import 'package:diorama/core/db/app_database.dart';
+import 'package:diorama/features/pipeline/domain/chapter_plan.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -118,13 +119,22 @@ void main() {
     expect((await db.imageAssetsOf('srv')).map((i) => i.id), ['new']);
   });
 
-  test('v3 → v4 migration keeps existing books on this device', () async {
+  test('v3 → v5 migration keeps existing books and their audio', () async {
     await db.close();
     db = AppDatabase(NativeDatabase.memory(setup: (raw) {
       raw.execute('CREATE TABLE companion_books (book_id TEXT NOT NULL, '
           'status TEXT NOT NULL, error TEXT NULL, '
           'updated_at INTEGER NOT NULL, PRIMARY KEY (book_id))');
       raw.execute("INSERT INTO companion_books VALUES ('b1', 'ready', NULL, 1)");
+      raw.execute('CREATE TABLE book_chapters (book_id TEXT NOT NULL, '
+          'idx INTEGER NOT NULL, title TEXT NOT NULL, '
+          'start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, '
+          "summary TEXT NOT NULL DEFAULT '', audio_ino TEXT NULL, "
+          'PRIMARY KEY (book_id, idx))');
+      raw.execute("INSERT INTO book_chapters VALUES "
+          "('b1', 0, 'One', 0, 1000, 'Sum.', 'a'), "
+          "('b1', 1, 'Two', 1000, 3000, '', 'b'), "
+          "('b1', 2, 'Mirrored', 3000, 4000, '', NULL)");
       raw.userVersion = 3;
     }));
 
@@ -132,6 +142,11 @@ void main() {
     expect(row!.processor, kProcessorLocal);
     expect(row.serverRev, 0);
     expect(row.serverEpoch, isNull);
+    final chapters = await db.chaptersOf('b1');
+    expect(chapters.first.summary, 'Sum.');
+    expect(decodeAudioPieces(chapters[1].audio).single.toJson(),
+        {'ino': 'b', 'atMs': 1000, 'startMs': 0, 'endMs': 0});
+    expect(chapters[2].audio, '[]');
     await db.upsertCompanionStatus('b1', 'queued');
     expect((await db.companionBookById('b1'))!.processor, kProcessorLocal);
   });

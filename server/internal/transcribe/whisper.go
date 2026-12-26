@@ -42,11 +42,29 @@ func NewWhisperServer(base string, ff Splitter) *WhisperServer {
 
 func (w *WhisperServer) Name() string { return "whisper" }
 
-func (w *WhisperServer) Transcribe(ctx context.Context, audioPath, workDir string, progress func(int)) ([]Segment, error) {
-	return runChunked(ctx, w.ff, audioPath, workDir, WhisperChunkSeconds, media.WAV16k, w.chunk, progress)
+func (w *WhisperServer) Transcribe(ctx context.Context, clip media.Clip, hints Hints, workDir string, progress func(int)) ([]Segment, error) {
+	prompt := whisperPrompt(hints)
+	return runChunked(ctx, w.ff, clip, workDir, WhisperChunkSeconds, media.WAV16k,
+		func(ctx context.Context, path string) ([]Segment, error) { return w.chunk(ctx, path, prompt) }, progress)
 }
 
-func (w *WhisperServer) chunk(ctx context.Context, wavPath string) ([]Segment, error) {
+// whisperPrompt is whisper's initial prompt: text it treats as already
+// heard, which biases spelling.
+func whisperPrompt(h Hints) string {
+	var parts []string
+	if h.Title != "" {
+		parts = append(parts, h.Title+".")
+	}
+	if h.Author != "" {
+		parts = append(parts, "By "+h.Author+".")
+	}
+	if len(h.Names) > 0 {
+		parts = append(parts, h.names()+".")
+	}
+	return strings.Join(parts, " ")
+}
+
+func (w *WhisperServer) chunk(ctx context.Context, wavPath, prompt string) ([]Segment, error) {
 	f, err := os.Open(wavPath)
 	if err != nil {
 		return nil, err
@@ -62,11 +80,16 @@ func (w *WhisperServer) chunk(ctx context.Context, wavPath string) ([]Segment, e
 	if _, err := io.Copy(fw, f); err != nil {
 		return nil, err
 	}
-	for k, v := range map[string]string{
+	fields := map[string]string{
 		"response_format": "verbose_json",
 		"temperature":     "0.0",
 		"temperature_inc": "0.2",
-	} {
+	}
+	if prompt != "" {
+		fields["prompt"] = prompt
+		fields["carry_initial_prompt"] = "true"
+	}
+	for k, v := range fields {
 		if err := mw.WriteField(k, v); err != nil {
 			return nil, err
 		}

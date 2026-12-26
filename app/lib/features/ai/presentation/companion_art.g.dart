@@ -12,6 +12,9 @@ part of 'companion_art.dart';
 /// for on-device art, an `http(s)` URL for server art (rows mirrored with
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
+///
+/// Chapter art shows a key scene, so it is left out until its chapter is
+/// finished.
 
 @ProviderFor(bookArtPaths)
 final bookArtPathsProvider = BookArtPathsFamily._();
@@ -20,6 +23,9 @@ final bookArtPathsProvider = BookArtPathsFamily._();
 /// for on-device art, an `http(s)` URL for server art (rows mirrored with
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
+///
+/// Chapter art shows a key scene, so it is left out until its chapter is
+/// finished.
 
 final class BookArtPathsProvider
     extends
@@ -35,6 +41,9 @@ final class BookArtPathsProvider
   /// for on-device art, an `http(s)` URL for server art (rows mirrored with
   /// an empty path). One stream for the whole book so a screen full of
   /// portraits doesn't open a query each.
+  ///
+  /// Chapter art shows a key scene, so it is left out until its chapter is
+  /// finished.
   BookArtPathsProvider._({
     required BookArtPathsFamily super.from,
     required String super.argument,
@@ -79,12 +88,15 @@ final class BookArtPathsProvider
   }
 }
 
-String _$bookArtPathsHash() => r'8c585bd7e64445de8e895051fadc9f083d2888da';
+String _$bookArtPathsHash() => r'e1ed22e0cc34e15d704b633fb223906d240a5b69';
 
 /// slot → image location for every generated image of a book: a file path
 /// for on-device art, an `http(s)` URL for server art (rows mirrored with
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
+///
+/// Chapter art shows a key scene, so it is left out until its chapter is
+/// finished.
 
 final class BookArtPathsFamily extends $Family
     with $FunctionalFamilyOverride<Stream<Map<String, String>>, String> {
@@ -101,6 +113,9 @@ final class BookArtPathsFamily extends $Family
   /// for on-device art, an `http(s)` URL for server art (rows mirrored with
   /// an empty path). One stream for the whole book so a screen full of
   /// portraits doesn't open a query each.
+  ///
+  /// Chapter art shows a key scene, so it is left out until its chapter is
+  /// finished.
 
   BookArtPathsProvider call(String bookId) =>
       BookArtPathsProvider._(argument: bookId, from: this);

@@ -94,8 +94,9 @@ class WhisperMetalEngine implements TranscriptionEngine {
 
   @override
   Future<List<EngineSegment>> transcribeFile(
-    String audioPath, {
+    AudioClip audio, {
     required SpeechModelTier tier,
+    TranscriptionHints hints = const TranscriptionHints(),
     void Function(int percent)? onProgress,
   }) async {
     final modelPath = await _controller.getPath(_modelFor(tier));
@@ -103,7 +104,7 @@ class WhisperMetalEngine implements TranscriptionEngine {
     // Chunked: a single-chapter 16h book as one buffer is a jetsam kill.
     // The native context stays loaded across chunks (keepModelLoaded).
     return transcribeChunked(
-      audioPath: audioPath,
+      audio: audio,
       onProgress: onProgress,
       transcribeChunk: (wavPath, onChunkPercent) async {
         // Progress arrives from whisper's worker threads; a

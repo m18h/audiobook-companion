@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:diorama/features/transcription/data/chunked_transcriber.dart';
 import 'package:diorama/features/transcription/data/gemini_transcription_engine.dart';
+import 'package:diorama/features/transcription/domain/transcription_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -24,6 +28,33 @@ void main() {
       expect(parseClipTimestamp('1:2:3:4'), null);
       expect(parseClipTimestamp('-1:00'), null);
     });
+  });
+
+  test('dropEmptyTail drops only an empty last chunk', () async {
+    final dir = await Directory.systemTemp.createTemp('tail');
+    addTearDown(() => dir.delete(recursive: true));
+    File chunk(String name, int bytes) =>
+        File('${dir.path}/$name')..writeAsBytesSync(List.filled(bytes, 0));
+    final full = chunk('a', 3000), empty = chunk('b', 100);
+    for (final (chunks, want) in [
+      ([full, empty], [full]),
+      ([full, full], [full, full]),
+      ([empty], [empty]), // the only chunk is all there is
+    ]) {
+      await dropEmptyTail(chunks, minBytes: 2000);
+      expect(chunks, want);
+    }
+  });
+
+  test('clipPrompt adds only what is known about the book', () {
+    final bare = clipPrompt(const TranscriptionHints());
+    expect(bare, isNot(contains('The book is')));
+    expect(bare, isNot(contains('Names that may')));
+    final full = clipPrompt(const TranscriptionHints(
+        title: 'Salt', author: 'Ann', names: ['Wren', 'Ines']));
+    expect(full, startsWith(bare));
+    expect(full, contains('The book is "Salt" by "Ann"'));
+    expect(full, contains('Wren, Ines'));
   });
 
   group('segmentsFromClipJson', () {

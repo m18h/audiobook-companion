@@ -1,8 +1,30 @@
 # Diorama server ↔ app HTTP contract (v1)
 
+The Diorama server is the app's **only** server: it proxies Audiobookshelf (ABS)
+and serves its own routes under `/diorama/`.
+
+| Path | Served by |
+|---|---|
+| `/login`, `/logout`, `/auth/*`, `/status`, `/api/*` | **ABS**, proxied verbatim |
+| `/diorama/*`, `/healthz` | Diorama (this document) |
+| anything else | 404 (the ABS web UI and websocket are not exposed) |
+
+Own routes never go under `/api/`: that namespace belongs to ABS.
+
 JSON, camelCase keys, times in **milliseconds** on the global book timeline.
-All `/api/*` routes require `Authorization: Bearer <ABS access token>` (the app's
-own Audiobookshelf JWT).
+All `/diorama/*` routes require `Authorization: Bearer <ABS access token>` (the
+app's own Audiobookshelf JWT, obtained through the proxied `/login`).
+
+## ABS proxy
+- Method, path, query, headers and body are forwarded to `{ABS_URL}{path}` (a base
+  path in `ABS_URL` is prepended) with the caller's own credentials. ABS answers
+  for authentication and authorization; its status codes pass through unchanged.
+- `Host` is ABS's; `X-Forwarded-For/-Host/-Proto` describe the caller (ABS
+  rate-limits logins per IP). Responses are streamed; `Range` works.
+- The server's own ABS API key is never attached to a proxied request, and
+  passwords, bodies and headers are never logged.
+- ABS unreachable → **502** `{"error": "Audiobookshelf is unreachable"}`. The app
+  keeps the session on 502, including during a token refresh.
 
 ## Auth rules (server)
 - Validate the bearer by calling ABS `GET {ABS_URL}/api/me` with that token.
@@ -20,11 +42,12 @@ own Audiobookshelf JWT).
 
 ### `GET /healthz` (no auth)
 ```json
-{"ok": true, "version": "0.1.0", "transcriber": "whisper" | "gemini",
- "geminiConfigured": true}
+{"app": "diorama", "ok": true, "version": "0.1.0",
+ "transcriber": "whisper" | "gemini", "geminiConfigured": true}
 ```
+At connect the app reads `app` to tell a Diorama server from a plain ABS server.
 
-### `GET /api/status`
+### `GET /diorama/status`
 Whole-server queue snapshot (ids + states only, no content). Cheap; the app
 polls it every few seconds while it has server work in flight.
 ```json
@@ -50,22 +73,22 @@ polls it every few seconds while it has server work in flight.
 }
 ```
 
-### `POST /api/books/{bookId}/process`
+### `POST /diorama/books/{bookId}/process`
 Body `{"artStyle": "storybook" | "painterly" | "ink"}`. Enqueue the book
 (insert-or-ignore jobs per chapter; if the book already exists its failed jobs
-are re-armed). `202` → the book object as in `/api/status`.
+are re-armed). `202` → the book object as in `/diorama/status`.
 
-### `POST /api/books/{bookId}/reprocess`
+### `POST /diorama/books/{bookId}/reprocess`
 Body `{"scope": "all" | "images", "artStyle": "…"}`.
 - `all`: wipe every row + image file of the book, new `epoch`, enqueue fresh.
 - `images`: delete image rows/files, re-arm `generateImages` jobs (same epoch;
   deleted images are reported via a full resync → bump epoch too).
 `202` → book object.
 
-### `POST /api/pipeline/pause` · `POST /api/pipeline/resume`
+### `POST /diorama/pipeline/pause` · `POST /diorama/pipeline/resume`
 → `{"paused": true|false}`. Server-wide (single-household server).
 
-### `GET /api/books/{bookId}/companion?epoch=<epoch>&since=<rev>`
+### `GET /diorama/books/{bookId}/companion?epoch=<epoch>&since=<rev>`
 Delta sync of book-level companion data (NOT spoiler-gated: entities are
 book facts shared by every listener; each client gates by its own furthest
 position in its repository layer).
@@ -91,7 +114,7 @@ Upsert keys on the client: chapters `(idx)`, segments `(chapterIdx, startMs)`,
 entities `(id)`, versions `(entityId, asOfChapter)`,
 images `(kind, targetId, variantIndex)`.
 
-### `GET /api/books/{bookId}/images/{imageId}`
+### `GET /diorama/books/{bookId}/images/{imageId}`
 Raw image bytes, `Content-Type` = stored mime type. 404 if unknown.
 Every written image gets a fresh id, so the bytes behind an id never change
 (`Cache-Control: immutable`); a redraw arrives as a new id in the next delta.

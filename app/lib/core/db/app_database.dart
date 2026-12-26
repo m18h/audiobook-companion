@@ -38,9 +38,9 @@ class BookChapters extends Table {
   IntColumn get endMs => integer()();
   TextColumn get summary => text().withDefault(const Constant(''))();
 
-  /// ABS audio file inode backing this chapter (chapter == file for
-  /// multi-file books this iteration).
-  TextColumn get audioIno => text().nullable()();
+  /// JSON list of the audio this chapter covers (`AudioPiece`); empty for
+  /// chapters mirrored from the Diorama server.
+  TextColumn get audio => text().withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {bookId, idx};
@@ -180,7 +180,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'diorama'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -191,6 +191,15 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(companionBooks, companionBooks.processor);
         await m.addColumn(companionBooks, companionBooks.serverEpoch);
         await m.addColumn(companionBooks, companionBooks.serverRev);
+      }
+      if (from < 5) {
+        // A chapter is a list of audio pieces instead of one whole file.
+        await m.addColumn(bookChapters, bookChapters.audio);
+        await customStatement(
+          'UPDATE book_chapters SET audio = json_array(json_object('
+          "'ino', audio_ino, 'atMs', start_ms)) WHERE audio_ino IS NOT NULL",
+        );
+        await m.dropColumn(bookChapters, 'audio_ino');
       }
     },
   );
@@ -306,8 +315,8 @@ class AppDatabase extends _$AppDatabase {
 
   // --- Server mirror ---------------------------------------------------------
 
-  /// Server disconnected: mirrors still queued/processing can never settle,
-  /// so drop them (finished mirrors stay readable offline).
+  /// Now connected without a Diorama server: mirrors still queued/processing
+  /// can never settle, so drop them (finished mirrors keep their text).
   Future<void> forgetActiveServerBooks() async {
     final rows =
         await (select(companionBooks)..where(
@@ -547,11 +556,17 @@ class AppDatabase extends _$AppDatabase {
 
   /// Fresh-launch recovery: failed jobs get a clean retry budget (a new app
   /// start often means an updated app or changed conditions). Books stuck in
-  /// `failed` go back to `queued`.
-  Future<void> resetFailedJobs() async {
+  /// `failed` go back to `queued`. With [bookId], only that book (Retry).
+  Future<void> resetFailedJobs({String? bookId}) async {
     await (update(
       jobs,
-    )..where((t) => t.state.equals('failed') & _isLocalBook(t.bookId))).write(
+    )..where(
+          (t) =>
+              t.state.equals('failed') &
+              _isLocalBook(t.bookId) &
+              (bookId == null ? const Constant(true) : t.bookId.equals(bookId)),
+        ))
+        .write(
       JobsCompanion(
         state: const Value('pending'),
         attempt: const Value(0),
@@ -560,7 +575,9 @@ class AppDatabase extends _$AppDatabase {
     );
     await (update(companionBooks)..where(
           (t) =>
-              t.status.equals('failed') & t.processor.equals(kProcessorLocal),
+              t.status.equals('failed') &
+              t.processor.equals(kProcessorLocal) &
+              (bookId == null ? const Constant(true) : t.bookId.equals(bookId)),
         ))
         .write(
           CompanionBooksCompanion(

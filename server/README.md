@@ -1,12 +1,17 @@
 # Diorama server
 
-A small Go service that runs next to your [Audiobookshelf](https://www.audiobookshelf.org/)
-(ABS) server and does Diorama's heavy lifting, so phones don't have to:
+A small Go service that runs in front of your [Audiobookshelf](https://www.audiobookshelf.org/)
+(ABS) server. The Diorama app connects only to this server: sign-in, library, covers
+and audio are proxied to ABS, and Diorama does the heavy lifting so phones don't
+have to:
 
-1. **Downloads** each chapter's audio from ABS (with the server's own ABS API key).
+1. **Downloads** the book's audio files from ABS (with the server's own ABS API key).
+   Chapters are the ones ABS shows, also when they all sit in one M4B; a book
+   without chapters gets one per audio file.
 2. **Transcribes** it — on your hardware via a whisper.cpp `whisper-server`
    sidecar (default), or through your Gemini key (`DIORAMA_TRANSCRIBER=gemini`,
-   uploads audio to Google).
+   uploads audio to Google). The book's title, author and the names found so far
+   go along as spelling hints.
 3. **Extracts** characters and places per chapter with Gemini: a rolling entity
    registry, conservative merges (auto-merge only on a model-returned registry
    id), timestamps anchored to verbatim quotes (never model-generated), and the
@@ -15,9 +20,12 @@ A small Go service that runs next to your [Audiobookshelf](https://www.audiobook
    using the book's cover (plus its nearest series siblings' covers) as style
    references.
 
-The Diorama app syncs the results (`GET /api/books/{id}/companion`, delta sync
+The Diorama app syncs the results (`GET /diorama/books/{id}/companion`, delta sync
 by rev/epoch) and gates spoilers on the device by each listener's own furthest
-position. The app keeps its on-device pipeline as a fallback.
+position.
+
+Everything the app does goes through this server, so when it is down the app can't
+sign in, browse or download. Already synced companion text stays readable.
 
 Jobs form a per-chapter DAG (`downloadFile → transcribeChapter →
 extractEntities → generateImages`) in SQLite and run one at a time: cheap text
@@ -52,8 +60,9 @@ Secrets never reach the logs: the logger scrubs the configured keys verbatim
 plus bearer tokens, JWTs, Google API keys and credentialed URLs. The Gemini
 key is sent only in the `x-goog-api-key` header.
 
-Model ids live in one place (`internal/gemini/client.go`): text
-`gemini-3.5-flash-lite`, images `gemini-nano-banana-2.1`. Image prompts are
+Model ids live in one place (`internal/gemini/client.go`): transcription
+`gemini-3.5-flash-lite`, characters and places `gemini-helium` (one call per
+chapter), images `gemini-nano-banana-2.1`. Image prompts are
 versioned (`images.PromptVersion`) and part of every image cache key, along
 with the art style, the whole cover reference set and the model.
 
@@ -64,9 +73,21 @@ name ("Diorama server"), no expiry, and act as a user that can see every
 library you want processed (an admin, or a dedicated user with access to those
 libraries). Copy the key — ABS shows it once.
 
-The app's users authenticate with their own ABS login; the server checks each
-request's bearer token against ABS (`/api/me`) and each book against that
-user's access (`/api/items/{id}`), caching positive answers for 5 minutes.
+## Sign-in and exposure
+
+There are no Diorama accounts. Users enter this server's address in the app and
+sign in with their ABS username and password; `/login`, `/logout`, `/auth/*`,
+`/status` and `/api/*` are forwarded to ABS with the caller's own credentials,
+never with the server's API key. For its own `/diorama/*` routes the server checks
+the bearer token against ABS (`/api/me`) and each book against that user's access
+(`/api/items/{id}`), caching positive answers for 5 minutes.
+
+- ABS passwords pass through this server (they are never stored or logged). Put it
+  behind TLS if it is reachable from outside your LAN.
+- ABS only has to be reachable from this server, not from the phones. The ABS web
+  UI is not proxied; browsers and other ABS apps keep using ABS directly.
+- ABS rate-limits logins by client IP, taken from `X-Forwarded-For`. Behind another
+  reverse proxy, all users share that proxy's IP.
 
 ## Running locally (macOS)
 
@@ -129,15 +150,16 @@ The full contract is in [API.md](API.md). Summary:
 
 | Route | |
 |---|---|
-| `GET /healthz` | Liveness + `transcriber` / `geminiConfigured` (no auth) |
-| `GET /api/status` | Queue snapshot: pause flag, activity line, books with job states |
-| `POST /api/books/{id}/process` | Enqueue (or re-arm failed jobs) → `202` book |
-| `POST /api/books/{id}/reprocess` | `scope: all` (wipe, new epoch) or `images` (new art, new epoch) → `202` book |
-| `POST /api/pipeline/pause` · `/resume` | Server-wide pause, persisted across restarts |
-| `GET /api/books/{id}/companion?epoch=&since=` | Full or delta companion data |
-| `GET /api/books/{id}/images/{imageId}` | Image bytes (`ETag` = cache key) |
+| `GET /healthz` | Liveness, `app: "diorama"`, `transcriber` / `geminiConfigured` (no auth) |
+| `/login`, `/logout`, `/auth/*`, `/status`, `/api/*` | Proxied to ABS |
+| `GET /diorama/status` | Queue snapshot: pause flag, activity line, books with job states |
+| `POST /diorama/books/{id}/process` | Enqueue (or re-arm failed jobs) → `202` book |
+| `POST /diorama/books/{id}/reprocess` | `scope: all` (wipe, new epoch) or `images` (new art, new epoch) → `202` book |
+| `POST /diorama/pipeline/pause` · `/resume` | Server-wide pause, persisted across restarts |
+| `GET /diorama/books/{id}/companion?epoch=&since=` | Full or delta companion data |
+| `GET /diorama/books/{id}/images/{imageId}` | Image bytes (immutable per id) |
 
-All `/api/*` routes need `Authorization: Bearer <ABS access token>`. `401`
+All `/diorama/*` routes need `Authorization: Bearer <ABS access token>`. `401`
 means ABS rejected that token — nothing else; `502` means ABS is unreachable
 (or rejected the *server's* API key). JSON responses are gzipped when the
 client sends `Accept-Encoding: gzip`; image bytes never are. Nullable fields

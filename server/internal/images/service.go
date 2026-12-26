@@ -95,13 +95,16 @@ func (s *Service) GenerateForChapter(ctx context.Context, bookID string, chapter
 	}
 	g := &generation{svc: s, bookID: bookID, style: book.ArtStyle, refs: refs}
 
-	// 1. Chapter art.
-	activity(fmt.Sprintf("Drawing Ch. %d", chapterIdx+1))
-	if err := g.one(ctx, ChapterArt, fmt.Sprintf("ch%d", chapterIdx), chapterIdx, BuildPrompt(PromptInput{
-		Kind: ChapterArt, Style: book.ArtStyle, BookTitle: title, Author: lib.Author,
-		ChapterNumber: chapterIdx + 1, ChapterTitle: chapter.Title, ChapterSummary: chapter.Summary,
-	})); err != nil {
-		return err
+	// 1. Chapter art. No summary means no speech (credits, music): nothing
+	// to draw, so nothing to pay for.
+	if chapter.Summary != "" {
+		activity(fmt.Sprintf("Drawing Ch. %d", chapterIdx+1))
+		if err := g.one(ctx, ChapterArt, fmt.Sprintf("ch%d", chapterIdx), chapterIdx, BuildPrompt(PromptInput{
+			Kind: ChapterArt, Style: book.ArtStyle, BookTitle: title, Author: lib.Author,
+			ChapterNumber: chapterIdx + 1, ChapterTitle: chapter.Title, ChapterSummary: chapter.Summary,
+		})); err != nil {
+			return err
+		}
 	}
 
 	// 2. Subjects introduced in this chapter, earliest heard first.

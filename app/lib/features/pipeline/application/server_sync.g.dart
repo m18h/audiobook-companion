@@ -16,7 +16,7 @@ part of 'server_sync.dart';
 /// Content is book-level and NOT spoiler-gated on the wire — the gate stays
 /// in this app's repository layer, exactly as for on-device processing.
 ///
-/// Polls `/api/status` every [_activeEvery] while server work is in flight,
+/// Polls `/diorama/status` every [_activeEvery] while server work is in flight,
 /// [_idleEvery] otherwise; stops while the app is backgrounded.
 
 @ProviderFor(ServerSync)
@@ -30,7 +30,7 @@ final serverSyncProvider = ServerSyncProvider._();
 /// Content is book-level and NOT spoiler-gated on the wire — the gate stays
 /// in this app's repository layer, exactly as for on-device processing.
 ///
-/// Polls `/api/status` every [_activeEvery] while server work is in flight,
+/// Polls `/diorama/status` every [_activeEvery] while server work is in flight,
 /// [_idleEvery] otherwise; stops while the app is backgrounded.
 final class ServerSyncProvider
     extends $NotifierProvider<ServerSync, ServerQueueState> {
@@ -42,7 +42,7 @@ final class ServerSyncProvider
   /// Content is book-level and NOT spoiler-gated on the wire — the gate stays
   /// in this app's repository layer, exactly as for on-device processing.
   ///
-  /// Polls `/api/status` every [_activeEvery] while server work is in flight,
+  /// Polls `/diorama/status` every [_activeEvery] while server work is in flight,
   /// [_idleEvery] otherwise; stops while the app is backgrounded.
   ServerSyncProvider._()
     : super(
@@ -81,7 +81,7 @@ String _$serverSyncHash() => r'6f1bb7c2f557a2b2ab5eeb8f688b8e81679eae54';
 /// Content is book-level and NOT spoiler-gated on the wire — the gate stays
 /// in this app's repository layer, exactly as for on-device processing.
 ///
-/// Polls `/api/status` every [_activeEvery] while server work is in flight,
+/// Polls `/diorama/status` every [_activeEvery] while server work is in flight,
 /// [_idleEvery] otherwise; stops while the app is backgrounded.
 
 abstract class _$ServerSync extends $Notifier<ServerQueueState> {

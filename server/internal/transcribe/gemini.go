@@ -3,6 +3,7 @@ package transcribe
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"strconv"
@@ -14,14 +15,14 @@ import (
 )
 
 // TranscribePromptVersion: bump when the transcription prompt changes.
-const TranscribePromptVersion = 1
+const TranscribePromptVersion = 2
 
 // CloudClipSeconds: short enough that model timestamp drift stays bounded
 // and the inline payload stays under the request limit; long enough that
 // per-call overhead doesn't dominate.
 const CloudClipSeconds = 600
 
-const clipPrompt = `Transcribe this audio clip of an audiobook verbatim.
+const clipRules = `Transcribe this audio clip of an audiobook verbatim.
 
 Return JSON: {"segments":[{"start":"M:SS","end":"M:SS","text":"…"},…]}
 Rules:
@@ -30,6 +31,23 @@ Rules:
 - Transcribe exactly what is spoken. No commentary, no summaries, no
   speaker labels, no sound descriptions.
 `
+
+// clipPrompt adds what is known about the book, for spelling only.
+func clipPrompt(h Hints) string {
+	var b strings.Builder
+	b.WriteString(clipRules)
+	if h.Title != "" {
+		fmt.Fprintf(&b, "- The book is %q", h.Title)
+		if h.Author != "" {
+			fmt.Fprintf(&b, " by %q", h.Author)
+		}
+		b.WriteString(". Use that ONLY to spell names correctly.\n")
+	}
+	if len(h.Names) > 0 {
+		fmt.Fprintf(&b, "- Names that may come up, spelled correctly: %s. Write one only\n  where you hear it.\n", h.names())
+	}
+	return b.String()
+}
 
 var clipSchema = map[string]any{
 	"type": "object",
@@ -71,19 +89,21 @@ func NewGemini(gen AudioGenerator, ff Splitter) *Gemini {
 
 func (g *Gemini) Name() string { return "gemini" }
 
-func (g *Gemini) Transcribe(ctx context.Context, audioPath, workDir string, progress func(int)) ([]Segment, error) {
-	return runChunked(ctx, g.ff, audioPath, workDir, CloudClipSeconds, media.AAC32k, g.clip, progress)
+func (g *Gemini) Transcribe(ctx context.Context, clip media.Clip, hints Hints, workDir string, progress func(int)) ([]Segment, error) {
+	prompt := clipPrompt(hints)
+	return runChunked(ctx, g.ff, clip, workDir, CloudClipSeconds, media.AAC32k,
+		func(ctx context.Context, path string) ([]Segment, error) { return g.clip(ctx, path, prompt) }, progress)
 }
 
 // clip transcribes one clip with in-engine retries, so a transient failure
 // doesn't redo (and re-pay for) the chapter's finished clips.
-func (g *Gemini) clip(ctx context.Context, path string) ([]Segment, error) {
+func (g *Gemini) clip(ctx context.Context, path, prompt string) ([]Segment, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	for attempt := 0; ; attempt++ {
-		raw, err := g.gen.GenerateJSONWithAudio(ctx, clipPrompt, gemini.InlineData{MimeType: "audio/aac", Data: b}, clipSchema)
+		raw, err := g.gen.GenerateJSONWithAudio(ctx, prompt, gemini.InlineData{MimeType: "audio/aac", Data: b}, clipSchema)
 		if err == nil {
 			var m map[string]any
 			if err := json.Unmarshal(raw, &m); err != nil {

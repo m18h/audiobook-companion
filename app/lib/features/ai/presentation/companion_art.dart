@@ -11,6 +11,7 @@ import '../../../core/diorama/diorama_api.dart';
 import '../../../core/design_system/neo_tokens.dart';
 import '../../../core/design_system/widgets/halftone.dart';
 import '../../../core/utils/mock_flags.dart';
+import '../../entities/application/companion_providers.dart';
 import '../image_prompts.dart';
 
 part 'companion_art.g.dart';
@@ -22,13 +23,19 @@ String _slot(String kind, String targetId, int variantIndex) =>
 /// for on-device art, an `http(s)` URL for server art (rows mirrored with
 /// an empty path). One stream for the whole book so a screen full of
 /// portraits doesn't open a query each.
+///
+/// Chapter art shows a key scene, so it is left out until its chapter is
+/// finished.
 @riverpod
 Stream<Map<String, String>> bookArtPaths(Ref ref, String bookId) {
   if (mockSignedIn) return Stream.value(const {});
   final server = ref.watch(dioramaApiProvider);
+  final revealed = ref.watch(revealedChapterProvider(bookId));
   return ref.watch(appDatabaseProvider).watchImageAssets(bookId).map((rows) => {
         for (final r in rows)
-          if (r.filePath.isNotEmpty)
+          if (r.kind == ImageKind.chapterArt.name && r.chapterIdx > revealed)
+            ...const <String, String>{}
+          else if (r.filePath.isNotEmpty)
             _slot(r.kind, r.targetId, r.variantIndex): r.filePath
           else if (server != null)
             _slot(r.kind, r.targetId, r.variantIndex):

@@ -78,7 +78,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           AbsFailureKind.network =>
             'Can’t reach the server. Check the address and your network.',
           AbsFailureKind.notFound =>
-            'That doesn’t look like an Audiobookshelf server.',
+            'That doesn’t look like a Diorama or Audiobookshelf server.',
+          AbsFailureKind.server =>
+            'The server is up, but Audiobookshelf isn’t answering.',
           _ => 'Connection failed: ${e.message}',
         };
       });
@@ -158,9 +160,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       style: neo.display(29, weight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   Text(
-                    'Connect your Audiobookshelf server. Every book gets a '
-                    'transcript, a cast of characters and illustrated chapters '
-                    '— made on this device, with your own Gemini key.',
+                    'Connect to your Diorama server and sign in with your '
+                    'Audiobookshelf account. Every book gets a transcript, a '
+                    'cast of characters and illustrated chapters.',
                     style: neo.body(14, color: neo.muted, height: 1.45),
                   ),
                   const SizedBox(height: 24),
@@ -170,9 +172,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _Field(
-                          label: 'Audiobookshelf URL',
+                          label: 'Diorama server URL',
                           controller: _url,
-                          hint: 'https://abs.example.com',
+                          hint: 'https://diorama.example.com',
                           keyboardType: TextInputType.url,
                           onChanged: (_) {
                             if (_error != null) setState(() => _error = null);
@@ -211,8 +213,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Your audio never leaves your hands — transcripts are made '
-                    'on this device, and art uses your own Gemini key.',
+                    'No Diorama server? Enter your Audiobookshelf address '
+                    'instead and books are processed on this device.',
                     style: neo.body(11, color: neo.muted),
                   ),
                 ],

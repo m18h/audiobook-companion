@@ -120,7 +120,10 @@ class ChapterScreen extends ConsumerWidget {
             Text(chapter.title,
                 style: neo.display(wide ? 28 : 22, weight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(chapter.summary,
+            Text(
+                match.first.summarySealed
+                    ? 'The picture and summary unlock when you finish this chapter.'
+                    : chapter.summary,
                 style: neo.body(14, color: neo.muted, height: 1.45)),
             // Playback UI is demo-only until just_audio lands.
             if (playbackEnabled) ...[

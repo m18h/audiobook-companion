@@ -13,7 +13,8 @@ void main() {
     final repo = SettingsRepository(prefs);
 
     const settings = AppSettings(
-      serverUrl: 'http://abs.home.lan:13378',
+      serverUrl: 'http://diorama.home.lan:8484',
+      viaDiorama: true,
       username: 'michael',
       userId: 'usr_123',
       libraryId: 'lib_abc',

@@ -257,24 +257,6 @@ func TestPauseStopsBetweenJobs(t *testing.T) {
 	}
 }
 
-func TestChaptersFromItem(t *testing.T) {
-	d := twoFileBook()
-	got := ChaptersFromItem(d)
-	if len(got) != 2 || got[1].Title != "Part 2" || got[1].StartMs != 1000 || got[1].EndMs != 3000 || *got[1].AudioIno != "b" {
-		t.Fatalf("synthesized: %+v", got)
-	}
-	d.Chapters = []abs.Chapter{{Title: "One", StartMs: 0, EndMs: 1000}, {Title: "Two", StartMs: 1000, EndMs: 3000}}
-	got = ChaptersFromItem(d)
-	if got[0].Title != "One" || got[1].Title != "Two" || *got[0].AudioIno != "a" {
-		t.Fatalf("chapter==file: %+v", got)
-	}
-	// Mismatched counts fall back to one chapter per file.
-	d.Chapters = d.Chapters[:1]
-	if got = ChaptersFromItem(d); got[0].Title != "Part 1" {
-		t.Fatalf("mismatch fallback: %+v", got)
-	}
-}
-
 func must[T any](v T, err error) T {
 	if err != nil {
 		panic(err)

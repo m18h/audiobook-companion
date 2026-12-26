@@ -23,8 +23,8 @@ func seedBook(t *testing.T, s *Store, id string) {
 		t.Fatal(err)
 	}
 	if err := s.EnqueueChapters(ctx, id, []Chapter{
-		{Idx: 0, Title: "One", StartMs: 0, EndMs: 1000, AudioIno: new("1")},
-		{Idx: 1, Title: "Two", StartMs: 1000, EndMs: 2000, AudioIno: new("1")},
+		{Idx: 0, Title: "One", StartMs: 0, EndMs: 1000, Audio: AudioPieces{{Ino: "1", EndMs: 1000}}},
+		{Idx: 1, Title: "Two", StartMs: 1000, EndMs: 2000, Audio: AudioPieces{{Ino: "1", AtMs: 1000, StartMs: 1000}}},
 	}, JobOrder); err != nil {
 		t.Fatal(err)
 	}

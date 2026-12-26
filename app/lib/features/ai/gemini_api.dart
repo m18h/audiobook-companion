@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/abs/abs_http.dart' show plainDio;
@@ -11,6 +12,11 @@ part 'gemini_api.g.dart';
 /// Single const so a model deprecation is a one-line fix.
 /// (gemini-2.5-flash is deprecated; flash-lite is the cheap extraction tier.)
 const kGeminiModel = 'gemini-3.5-flash-lite';
+
+/// Finds characters and places: one call per chapter, where recognising a
+/// returning character under another spelling needs more than the lite tier.
+const kGeminiExtractModel = 'gemini-helium';
+const kGeminiExtractThinking = 'low';
 
 /// Image generation. Minefield of dead ids: the PRD's gemini-2.5-flash-image
 /// is deprecated, every `-preview` id shut down 2026-06-25, and
@@ -27,7 +33,7 @@ const kGeminiImageModel = 'gemini-nano-banana-2.1';
 const kGeminiImageSize = '1K';
 
 /// Bump when the extraction prompt changes (part of cache keys later).
-const kPromptVersion = 1;
+const kPromptVersion = 3;
 
 class GeminiException implements Exception {
   const GeminiException(
@@ -97,9 +103,17 @@ class GeminiApi {
   Future<Map<String, dynamic>> generateJson({
     required String prompt,
     required Map<String, dynamic> schema,
+    String model = kGeminiModel,
+    String? thinkingLevel,
   }) async {
     final key = await _requireKey();
-    final text = await _generate(key: key, prompt: prompt, schema: schema);
+    final text = await _generate(
+      key: key,
+      prompt: prompt,
+      schema: schema,
+      model: model,
+      thinkingLevel: thinkingLevel,
+    );
     try {
       return jsonDecode(text) as Map<String, dynamic>;
     } on FormatException {
@@ -249,7 +263,7 @@ class GeminiApi {
             (finish == 'STOP' && text.isNotEmpty),
       );
     } on DioException catch (e) {
-      throw _mapDioError(e);
+      throw mapDioError(e);
     }
   }
 
@@ -259,10 +273,12 @@ class GeminiApi {
     Map<String, dynamic>? schema,
     int? maxOutputTokens,
     List<Map<String, dynamic>>? extraParts,
+    String model = kGeminiModel,
+    String? thinkingLevel,
   }) async {
     try {
       final res = await plainDio().post<Map<String, dynamic>>(
-        '$_base/models/$kGeminiModel:generateContent',
+        '$_base/models/$model:generateContent',
         options: Options(
           headers: {
             'x-goog-api-key': key,
@@ -286,6 +302,8 @@ class GeminiApi {
             if (schema != null) 'responseMimeType': 'application/json',
             'responseSchema': ?schema,
             'maxOutputTokens': ?maxOutputTokens,
+            if (thinkingLevel != null)
+              'thinkingConfig': {'thinkingLevel': thinkingLevel},
           },
         },
       );
@@ -302,11 +320,12 @@ class GeminiApi {
       if (text.isEmpty) throw const GeminiException('Empty response text');
       return text;
     } on DioException catch (e) {
-      throw _mapDioError(e);
+      throw mapDioError(e);
     }
   }
 
-  GeminiException _mapDioError(DioException e) {
+  @visibleForTesting
+  static GeminiException mapDioError(DioException e) {
     final code = e.response?.statusCode;
     // Surface the API's own message — essential for diagnosis.
     String detail = '';
@@ -317,6 +336,9 @@ class GeminiApi {
     } else if (data is String) {
       detail = data;
     }
+    // Checked on the whole message: Google's quota text only gets to the
+    // limit after several hundred characters.
+    final noAllocation = detail.contains('limit: 0');
     if (detail.length > 300) detail = detail.substring(0, 300);
     if (code == 401 ||
         code == 403 ||
@@ -328,7 +350,7 @@ class GeminiApi {
     if (code == 429 || code == 503) {
       // `limit: 0` means the key has no allocation at all for this model
       // (image models have NO free tier) — retrying never succeeds.
-      if (detail.contains('limit: 0')) {
+      if (noAllocation) {
         return const GeminiException(
             'Image generation needs a Gemini key with billing enabled — '
             'image models have no free tier.',

@@ -40,7 +40,7 @@ func seedChapter(t *testing.T, s *store.Store, idx int, startMs int64, lines []s
 	t.Helper()
 	ctx := context.Background()
 	if err := s.EnqueueChapters(ctx, "b1", []store.Chapter{{
-		Idx: idx, Title: "Part", StartMs: startMs, EndMs: startMs + int64(len(lines))*10000, AudioIno: new("ino"),
+		Idx: idx, Title: "Part", StartMs: startMs, EndMs: startMs + int64(len(lines))*10000,
 	}}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -95,6 +95,28 @@ func TestAnchorQuote(t *testing.T) {
 		got, ok := AnchorQuote(segs, c.quote)
 		if ok != c.wantOK || (ok && got != c.want) {
 			t.Errorf("AnchorQuote(%q) = %d,%v; want %d,%v", c.quote, got, ok, c.want, c.wantOK)
+		}
+	}
+}
+
+func TestFirstHeard(t *testing.T) {
+	segs := []store.Segment{
+		{StartMs: 5000, Text: "He was a fine dancer, they said."},
+		{StartMs: 10000, Text: "That was when Dancer's men came in."},
+		{StartMs: 20000, Text: "Everyone left."},
+	}
+	for _, c := range []struct {
+		quote, name string
+		want        int64
+	}{
+		{"everyone left", "Dancer", 20000},          // a quote that matches wins
+		{"", "Dancer", 10000},                       // no quote: the name, not the ordinary word
+		{"not in the transcript", "Dancer", 10000},  // paraphrased quote: the name
+		{"", "Dan", 20000},                          // whole names only
+		{"not in the transcript", "Octavia", 20000}, // unplaceable: end of chapter, never its start
+	} {
+		if got := FirstHeard(segs, c.quote, c.name); got != c.want {
+			t.Errorf("FirstHeard(%q, %q) = %d, want %d", c.quote, c.name, got, c.want)
 		}
 	}
 }
@@ -167,7 +189,7 @@ func TestRegistryMergeKeepsAnchorAddsAliasAndVersion(t *testing.T) {
 	}
 	e := ents[0]
 	if e.Name != "Orlando" || !reflect.DeepEqual(e.Aliases, []string{"Count Orlando"}) ||
-		!reflect.DeepEqual(e.ChapterIdxs, []int{0, 1}) || e.FirstHeardMs != 0 || e.Role != "count and knight" {
+		!reflect.DeepEqual(e.ChapterIdxs, []int{0, 1}) || e.FirstHeardMs != 0 || e.Role != "knight" { // the introduction stays
 		t.Fatalf("merged entity: %+v", e)
 	}
 	vs, _ := s.VersionsForBook(ctx, "b1")

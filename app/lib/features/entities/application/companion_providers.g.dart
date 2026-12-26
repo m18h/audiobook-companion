@@ -143,6 +143,91 @@ final class DbEntitiesFamily extends $Family
   String toString() => r'dbEntitiesProvider';
 }
 
+/// See [revealedChapterIdx].
+
+@ProviderFor(revealedChapter)
+final revealedChapterProvider = RevealedChapterFamily._();
+
+/// See [revealedChapterIdx].
+
+final class RevealedChapterProvider extends $FunctionalProvider<int, int, int>
+    with $Provider<int> {
+  /// See [revealedChapterIdx].
+  RevealedChapterProvider._({
+    required RevealedChapterFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'revealedChapterProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$revealedChapterHash();
+
+  @override
+  String toString() {
+    return r'revealedChapterProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int create(Ref ref) {
+    final argument = this.argument as String;
+    return revealedChapter(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is RevealedChapterProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$revealedChapterHash() => r'b5f74bcf315ae07d43bf62a7faf91dec3e9a27c0';
+
+/// See [revealedChapterIdx].
+
+final class RevealedChapterFamily extends $Family
+    with $FunctionalFamilyOverride<int, String> {
+  RevealedChapterFamily._()
+    : super(
+        retry: null,
+        name: r'revealedChapterProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// See [revealedChapterIdx].
+
+  RevealedChapterProvider call(String bookId) =>
+      RevealedChapterProvider._(argument: bookId, from: this);
+
+  @override
+  String toString() => r'revealedChapterProvider';
+}
+
 @ProviderFor(gatedEntities)
 final gatedEntitiesProvider = GatedEntitiesFamily._();
 
